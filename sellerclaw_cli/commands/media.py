@@ -269,7 +269,8 @@ SPECS = (
         "/agent/media/storyboard",
         summary=(
             "See a video at a glance: a picture of its frames taken evenly through it, each stamped with its time "
-            "(open image_url to look at it), plus its length, size and whether it has sound. Use it to choose "
+            "(through the MCP tools the picture comes with the answer; from a terminal, open image_url), plus "
+            "its length, size and whether it has sound. Use it to choose "
             "where to cut before edit-video. Takes seconds."
         ),
         flags=(

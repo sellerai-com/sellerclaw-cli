@@ -268,7 +268,8 @@ Before and after, from two photos, then a photo slideshow:
   length, the total, every problem with its place in the body (`scenes[1].shots[0].end: …`) and what
   would be adjusted. Send the same body without it to make the video.
 - See a clip before cutting it: `storyboard` answers a picture of its frames, each stamped with its time,
-  and its length — open the `image_url`:
+  and its length. Through `sellerclaw_read` the picture itself comes with the answer — look at it there;
+  from a terminal, open the `image_url`:
 
 ```text
 sellerclaw_read(group="media", command="storyboard", flags={"url": CLIP_1, "frames": 12})
@@ -287,8 +288,8 @@ sellerclaw_read(group="media", command="storyboard", flags={"url": CLIP_1, "fram
   a direct link. A video from a photo (`generate-video` with `reference_image_url`) starts on that exact
   photo, so a scene the photo does not show is made as a picture first (`edit-image`).
 - The finished job carries `result_url`, a `storyboard_url` of the result and `checks` — what was
-  adjusted (a trim pulled back, a clip that ran out, a phrase heard back unlike its script). To change
-  the video, send the same body with the change; phrases already voiced are not paid again.
+  adjusted (a trim pulled back, a clip that ran out, a phrase heard back unlike its script). Reading the
+  finished job through the tools brings the picture of its frames along. To change the video, send the same body with the change; phrases already voiced are not paid again.
 - Up to 20 scenes and a minute in all; 2 edits at once.
 
 ## Make music
@@ -337,7 +338,8 @@ sellerclaw media render-image --html @collage.html \
   pixels, up to 2400 a side. Nothing needs to move.
 - Assets and the allowed CDNs are as for `render-html` below. A page breaking a rule is refused at once with
   every problem and its place.
-- The finished job's `result_url` is the PNG, in the owner's Library.
+- The finished job's `result_url` is the PNG, in the owner's Library. Read through the tools, the finished job
+  brings the picture along.
 
 ## Make a video from a page: HTML animated in time
 
@@ -391,8 +393,8 @@ sellerclaw_write(group="media", command="render-html", body={"html": PAGE, "asse
 ```
 
 - `--dry-run` checks the page in a browser and answers every problem with its place, the warnings, and
-  `image_url` — a picture of its frames, each stamped with its time. Look at it, fix what is wrong, then run
-  the same command without `--dry-run`.
+  `image_url` — a picture of its frames, each stamped with its time, which comes with the answer through the
+  tools. Look at it, fix what is wrong, then run the same command without `--dry-run`.
 - The finished job carries `result_url`, a `storyboard_url` of the video and `checks` (the warnings). The video
   can be a shot in `edit-video` (`{"video_url": result_url}`) like any clip.
 - 2 HTML videos at once; the page up to 512 KB, up to 30 assets.

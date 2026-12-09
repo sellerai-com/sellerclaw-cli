@@ -70,7 +70,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from sellerclaw_cli import guides, mcp_apps, mcp_buttons, mcp_usage, shortcuts
+from sellerclaw_cli import guides, mcp_apps, mcp_buttons, mcp_frames, mcp_usage, shortcuts
 from sellerclaw_cli._client import DEFAULT_TIMEOUT_SECONDS, Client
 from sellerclaw_cli._command_group import (
     REGISTRY,
@@ -1135,7 +1135,8 @@ def _register_tools(server: Any) -> None:
         annotations=_reads_only("Describe a SellerClaw command"),
     )
     server.add_tool(
-        _refusals_reach_the_caller(read_command),
+        # The pictures of frames an answer names come back beside it, for the model to look at.
+        _refusals_reach_the_caller(mcp_frames.with_frames(read_command)),
         name=READ_TOOL,
         title="Read from SellerClaw",
         description=_READ_TOOL_DESC,
@@ -1150,7 +1151,7 @@ def _register_tools(server: Any) -> None:
         ),
     )
     server.add_tool(
-        _refusals_reach_the_caller(write_command),
+        _refusals_reach_the_caller(mcp_frames.with_frames(write_command)),
         name=WRITE_TOOL,
         title="Make a change in SellerClaw",
         description=_WRITE_TOOL_DESC,
