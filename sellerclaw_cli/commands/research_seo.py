@@ -122,14 +122,18 @@ SPECS = (
         "amazon-reviews",
         "POST",
         "/agent/research/seo/amazon-reviews",
-        summary="amazon reviews research.",
+        summary=(
+            "Star rating and number of ratings for ONE Amazon product (ASIN). No review texts: "
+            "Amazon no longer shows them to anyone signed out. For what buyers say, use "
+            "research-social tiktok-shop-reviews or the supplier's buyer reviews."
+        ),
         body=(
             body_field("asin", required=True, help="Amazon ASIN (10 characters)."),
             body_field("location_name", help="Location name (e.g. 'United States')."),
             body_field("location_code", type=int, help="Numeric location code (overrides name)."),
             body_field("language_name", help="Language name (e.g. 'English (United States)')."),
             body_field("language_code", help="Marketplace language code (e.g. 'en_US')."),
-            body_field("depth", type=int, help="Number of reviews to fetch (1-50). Defaults to 10."),
+            body_field("depth", type=int, help="No longer used: Amazon no longer shows review texts."),
         ),
     ),
     Cmd(

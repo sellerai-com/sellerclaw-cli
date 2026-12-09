@@ -117,7 +117,8 @@ decision, not the decision: changing what the owner earns is theirs to approve.
 - `research-trends` — `interest-over-time`, `interest-by-region`, `related-queries`,
   `related-topics`, `trending`, `compare`.
 - `research-seo` — `keyword-ideas`, `keyword-volume`, `autocomplete`, `people-also-ask`,
-  `serp-competitors`, `amazon-products`, `amazon-reviews`, `product-search`, `content-sentiment`.
+  `serp-competitors`, `amazon-products`, `amazon-reviews` (star rating and number of ratings
+  only — Amazon no longer shows review texts), `product-search`, `content-sentiment`.
 - `research-social` — ad libraries (Facebook, Google, TikTok, LinkedIn), Reddit, TikTok/YouTube
   trends, and a named account's public presence: `<platform>-profile` for follower counts and bio,
   `…-posts` / `…-videos` for what it publishes, `…-comments` for what its audience says,

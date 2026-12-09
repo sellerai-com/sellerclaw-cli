@@ -67,6 +67,20 @@ Both carry `stock` (total plus a per-country split) — the same figure `check-s
 returns, so there is nothing to ask for afterwards. `inspect-batch` leaves out descriptions,
 attributes and variant lists unless `include` names them; ask for those once a candidate is picked.
 
+## What its buyers said
+
+```text
+# The supplier's own buyers on ONE product: stars, text, country, date, photos, and `total`.
+sellerclaw_read(group="suppliers", command="reviews",
+  positionals={"provider": "cj", "product_id": PRODUCT_ID}, flags={"page_size": 20})
+```
+
+The quality check on an item nobody has held: what people who bought this exact item said. Texts
+come in the buyers' own languages. `total` 0 means no reviews under this id — nobody has reviewed
+it yet, or the id is not this supplier's (CJ answers both the same way), so take ids from `search`
+or `inspect`. Say "no reviews yet" rather than reading it as good or bad. Amazon no longer shows review texts at all (`research-seo amazon-reviews`
+gives its star rating and number of ratings), so for a supplier product this is the place to look.
+
 ## Stock and shipping on their own
 
 ```text

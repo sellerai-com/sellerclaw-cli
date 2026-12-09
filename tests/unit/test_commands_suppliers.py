@@ -489,3 +489,35 @@ def test_a_provider_command_can_name_one_supplier_of_several(
 
     assert result.exit_code == 0, result.output
     assert dict(route.calls.last.request.url.params) == query
+
+
+@respx.mock
+def test_reviews_reads_one_page_of_a_products_buyer_reviews(
+    env_pointing_at_fake_api: None,  # noqa: ARG001
+    fake_api_url: str,
+) -> None:
+    route = respx.get(f"{fake_api_url}/agent/suppliers/cj/products/1676766755672305664/reviews").mock(
+        return_value=httpx.Response(
+            200, json={"product_id": "1676766755672305664", "page": 2, "page_size": 5, "total": 30, "reviews": []}
+        )
+    )
+    result = runner.invoke(
+        app, ["suppliers", "reviews", "cj", "1676766755672305664", "--page", "2", "--page-size", "5"]
+    )
+    assert result.exit_code == 0, result.stderr
+    params = route.calls.last.request.url.params
+    assert (params["page"], params["page_size"]) == ("2", "5")
+    assert json.loads(result.stdout)["data"]["total"] == 30
+
+
+@respx.mock
+def test_reviews_refuses_a_page_past_fifty_before_the_network_call(
+    env_pointing_at_fake_api: None,  # noqa: ARG001
+    fake_api_url: str,
+) -> None:
+    route = respx.get(f"{fake_api_url}/agent/suppliers/cj/products/pid-1/reviews").mock(
+        return_value=httpx.Response(200, json={})
+    )
+    result = runner.invoke(app, ["suppliers", "reviews", "cj", "pid-1", "--page-size", "51"])
+    assert result.exit_code != 0
+    assert route.call_count == 0

@@ -429,6 +429,21 @@ _BASE_SPECS = (
         summary="List a supplier product's variants.",
     ),
     Cmd(
+        "reviews",
+        "GET",
+        "/agent/suppliers/{provider}/products/{product_id}/reviews",
+        summary=(
+            "What the supplier's own buyers said about ONE product: stars, text, country, date and "
+            "photos, plus `total`. The quality check before reselling an item nobody has held. "
+            "`total` 0: no reviews under this id — nobody reviewed it yet, or the id is not a "
+            "product of this supplier (use ids from search or inspect)."
+        ),
+        flags=(
+            flag("page", type=int, minimum=1, help="Page of reviews, from 1."),
+            flag("page_size", type=int, minimum=1, maximum=50, help="Reviews per page (default 20, at most 50)."),
+        ),
+    ),
+    Cmd(
         "inspect",
         "GET",
         "/agent/suppliers/{provider}/products/{product_id}/inspect",
