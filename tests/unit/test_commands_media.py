@@ -196,7 +196,8 @@ def test_models_reads_the_owners_models_per_task(env: str) -> None:
     [
         pytest.param(["--task", "speech"], True, "speech", id="the-voices-alone"),
         pytest.param([], True, None, id="every-task"),
-        pytest.param(["--task", "music"], False, None, id="no-such-task"),
+        pytest.param(["--task", "music"], True, "music", id="the-music-models-and-their-prices"),
+        pytest.param(["--task", "sound"], False, None, id="no-such-task"),
     ],
 )
 @respx.mock

@@ -48,14 +48,14 @@ SPECS = (
         "/agent/media/models",
         summary=(
             "Models the owner can use for each task (image, image_edit, video, video_from_image, speech, "
-            "lipsync): id, price in credits, which one is the default, and the settings each one takes. "
+            "lipsync, music): id, price in credits, which one is the default, and the settings each one takes. "
             "Speech models list their voices with a sample to listen to and the languages they speak. "
             "Read it before passing model or params; --task gives one task (the full list is long)."
         ),
         flags=(
             flag(
                 "task",
-                choices=("image", "image_edit", "video", "video_from_image", "speech", "lipsync"),
+                choices=("image", "image_edit", "video", "video_from_image", "speech", "lipsync", "music"),
                 help="Only this task's models, e.g. speech for the voices.",
             ),
         ),
