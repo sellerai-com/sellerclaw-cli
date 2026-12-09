@@ -54,6 +54,9 @@ class Param:
     to: Target = "body"
     #: The command's own name for it, when it differs from :attr:`name`.
     key: str | None = None
+    #: For an array: the whole schema of one item, where its type alone is not enough — the file object
+    #: ChatGPT fills in for a file the owner attached must spell out its own fields.
+    item_schema: Mapping[str, Any] | None = None
 
     @property
     def command_key(self) -> str:
@@ -61,7 +64,9 @@ class Param:
 
     def json_schema(self) -> dict[str, Any]:
         schema: dict[str, Any] = {"type": [self.type, "null"] if self.nullable else self.type}
-        if self.type == "array":
+        if self.type == "array" and self.item_schema is not None:
+            schema["items"] = dict(self.item_schema)
+        elif self.type == "array":
             item: dict[str, Any] = {"type": self.items or "string"}
             if self.choices:
                 item["enum"] = list(self.choices)
@@ -73,12 +78,16 @@ class Param:
 
     def annotation(self) -> Any:
         """The Python type the SDK validates this parameter against."""
-        if self.type == "array":
+        if self.type == "array" and self.item_schema is not None:
+            # Whatever arrives, the action's own check answers it: a host that left a file as its bare
+            # id deserves the sentence that says how to attach it again, not the SDK's type error.
+            base: Any = list[Any]
+        elif self.type == "array":
             item = Literal[self.choices] if self.choices else _JSON_TYPES.get(
                 self.items or "string",
                 Any,
             )  # type: ignore[valid-type]
-            base: Any = list[item]  # type: ignore[valid-type]
+            base = list[item]  # type: ignore[valid-type]
         elif self.choices:
             base = Literal[self.choices]  # type: ignore[valid-type]
         else:
@@ -103,6 +112,11 @@ class Action:
     #: The single registry command this action runs, when it runs exactly one — so a test can hold
     #: its parameters to that command's own path, flags and body.
     target: tuple[str, str] | None = None
+    #: The tool descriptor's ``_meta``, e.g. which inputs are files the owner attached in ChatGPT.
+    meta: Mapping[str, Any] | None = None
+    #: Its answer can name a picture of video frames, which then comes along as an image for the model
+    #: to look at (:mod:`sellerclaw_cli.mcp_frames`).
+    shows_frames: bool = False
 
     def input_schema(self) -> dict[str, Any]:
         return {
@@ -310,8 +324,10 @@ def per_platform(kind: str, command: str, platforms: Sequence[str]) -> dict[str,
 def _tool_function(action: Action) -> Callable[..., Any]:
     """A function the SDK can call and validate: keyword parameters exactly as the schema has them.
 
-    Its answer and its refusals leave cut down to what the request needs (:mod:`._answers`).
+    Its answer and its refusals leave cut down to what the request needs (:mod:`._answers`); a picture
+    of frames the answer names comes along beside it.
     """
+    from sellerclaw_cli import mcp_frames
     from sellerclaw_cli._errors import CliError
     from sellerclaw_cli.chatgpt._answers import refusal_details, refusal_message, shape_answer
 
@@ -338,7 +354,8 @@ def _tool_function(action: Action) -> Callable[..., Any]:
     ]
     call.__signature__ = inspect.Signature(parameters)  # type: ignore[attr-defined]
     call.__name__ = action.name
-    return call
+    # The pictures are fetched from the answer as ChatGPT gets it, so they name nothing it may not see.
+    return mcp_frames.with_frames(call) if action.shows_frames else call
 
 
 def register(server: Any, actions: Sequence[Action], *, wrap: Callable[[Callable[..., Any]], Any]) -> None:
@@ -361,6 +378,7 @@ def register(server: Any, actions: Sequence[Action], *, wrap: Callable[[Callable
                 idempotent_hint=action.read_only,
                 open_world_hint=action.open_world,
             ),
+            meta=dict(action.meta) if action.meta else None,
         )
         # The SDK derived a schema from the signature; publish the compact one it was built from.
         server._tool_manager.get_tool(action.name).parameters = action.input_schema()
@@ -376,6 +394,8 @@ def action(
     read_only: bool,
     destructive: bool = False,
     open_world: bool = False,
+    meta: Mapping[str, Any] | None = None,
+    shows_frames: bool = False,
 ) -> Action:
     """Declare an action. ``run`` takes the arguments, or the arguments and the parameters."""
     takes_params = len(inspect.signature(run).parameters) == 2
@@ -390,4 +410,6 @@ def action(
         destructive=destructive and not read_only,
         open_world=open_world,
         target=getattr(run, "target", None),
+        meta=meta,
+        shows_frames=shows_frames,
     )

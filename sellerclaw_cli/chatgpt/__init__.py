@@ -3,7 +3,7 @@
 OpenAI's plugin directory refuses a "generic executor" — a tool that runs whatever operation it is
 told to, found through discovery — and asks for every operation the model can call to be its own
 tool with its own description, schema and annotations. The read/write runners on ``/mcp`` are exactly
-such executors, so ChatGPT gets this surface instead: about a hundred and twenty tools, each one
+such executors, so ChatGPT gets this surface instead: about a hundred and thirty tools, each one
 action on the owner's business, generalised across platforms where the action is the same (one
 "ship an order" for every marketplace, the store's platform decides the call) — plus the same cards.
 
@@ -48,8 +48,8 @@ _CARD_SHOWN = (
 
 #: The rule about cards comes first: ChatGPT weighs the opening of these instructions the most.
 INSTRUCTIONS = (
-    "Run the seller's e-commerce business: their stores, catalog, orders, suppliers, ads and "
-    "numbers. For many sellers this conversation is the main place they operate from.\n"
+    "Run the seller's e-commerce business: their stores, catalog, orders, suppliers, ads, numbers, "
+    "images and videos. For many sellers this conversation is the main place they operate from.\n"
     "Cards: some questions have tools that answer with an interactive card the owner reads and acts "
     "on. The owner already sees what the card shows, so do not repeat its rows or figures as tables, "
     "lists or cards of your own; answer in a few sentences — the short answer, what stands out, what "
@@ -69,6 +69,12 @@ INSTRUCTIONS = (
     "Background jobs: drafting, publishing, withdrawing and filling attributes answer at once with a "
     "job; read it with get_listing_job, never by sending the request again. Images and videos made "
     "in the background are shown with `sellerclaw_media`.\n"
+    "Media: files the owner attaches in this chat go into their SellerClaw files with "
+    "save_attached_files before any other tool uses them. A finished video from their clips and photos "
+    "is edit_video — see_video_frames first to pick the cuts, dry_run first to check the request; a "
+    "layout no edit draws is a page rendered with render_video_from_page or render_picture_from_page. "
+    "Before a step that uses credits (a voice, music, a dub) say how many; dub_video dubs only after the owner's "
+    "yes to the whole draft.\n"
     "Approvals: some actions (ad spend, paying a supplier, a store's markup, a public reply) wait for "
     "the owner. `approved_queued` in the answer means their setting approved it and it applies on its "
     "own; `pending_approval` means it waits for them — show `sellerclaw_approval` and let them press "
@@ -116,7 +122,8 @@ _CARD_DESCRIPTION_EDITS: dict[str, tuple[str, str, str]] = {
         "_MEDIA_UPLOAD_DESC",
         "A file\non the owner's computer goes up through a one-time link (`files upload-link`), a file on the web by\n"
         "its address (`files from-url`).",
-        "A file\non the web goes into their files by its address, with save_file_from_url.",
+        "A file\nattached in this chat goes into their files with save_attached_files, a file on the web by its\n"
+        "address with save_file_from_url.",
     ),
 }
 

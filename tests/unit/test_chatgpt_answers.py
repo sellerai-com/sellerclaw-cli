@@ -571,6 +571,48 @@ def test_ad_library_keeps_the_creative_and_the_brand_not_who_paid() -> None:
             },
             id="a-failed-job-without-the-provider-s-internals",
         ),
+        pytest.param(
+            "list_media_jobs",
+            {"jobs": [{"id": "j1", "kind": "music", "status": "failed", "error": "fal returned 500 for lyria-2"}]},
+            {
+                "jobs": [
+                    {"id": "j1", "kind": "music", "status": "failed",
+                     "error": "The generation failed; try again or pick another model."}
+                ]
+            },
+            id="a-failed-generation-of-any-kind-without-the-provider",
+        ),
+        pytest.param(
+            "list_media_jobs",
+            {"jobs": [{"id": "j1", "kind": "video_edit", "status": "failed",
+                       "error": "scenes[0].shots[1]: the clip ends at 4.0 s, before end 6.0 s." + "x" * 600}]},
+            {"jobs": [{"id": "j1", "kind": "video_edit", "status": "failed",
+                       "error": ("scenes[0].shots[1]: the clip ends at 4.0 s, before end 6.0 s." + "x" * 600)[:500]}]},
+            id="a-failed-edit-says-what-to-fix",
+        ),
+        pytest.param(
+            "list_media_jobs",
+            [{"id": "j1", "kind": "html_image", "status": "failed", "error": "data-width is missing on the root."}],
+            [{"id": "j1", "kind": "html_image", "status": "failed", "error": "data-width is missing on the root."}],
+            id="a-failed-page-says-what-to-fix",
+        ),
+        pytest.param(
+            "render_video_from_page",
+            {"dry_run": True, "ok": True, "image_url": "https://f/sb.jpg", "times": [0.0],
+             "note": "Look at image_url (view_image), then send the same body without dry_run to render it."},
+            {"dry_run": True, "ok": True, "image_url": "https://f/sb.jpg", "times": [0.0],
+             "note": "The picture of its frames (image_url) comes with this answer: look at it, then send the "
+             "same request without dry_run to render it."},
+            id="a-page-s-dry-run-names-no-tool-this-surface-lacks",
+        ),
+        pytest.param(
+            "render_video_from_page",
+            {"dry_run": True, "ok": False, "problems": [{"path": "html", "message": "no root"}],
+             "note": "Fix every problem listed (each names its place in the body), then check again."},
+            {"dry_run": True, "ok": False, "problems": [{"path": "html", "message": "no root"}],
+             "note": "Fix every problem listed (each names its place in the body), then check again."},
+            id="a-page-with-problems-keeps-what-to-fix",
+        ),
     ],
 )
 def test_research_and_media_lose_provider_bookkeeping(tool: str, result: Any, expected: Any) -> None:

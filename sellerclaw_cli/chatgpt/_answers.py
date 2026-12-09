@@ -396,17 +396,39 @@ def _web_page(result: Any) -> Any:
 # ---------------------------------------------------------------------------------------------
 
 
+#: Jobs SellerClaw's own media server runs from what the model wrote — an edit, a page — where the failure
+#: names what to fix in the request (a trim past a clip's end, a page that breaks a rule). Hidden, the
+#: model could only send the same request again; no provider stands behind these.
+_OWN_WORK_KINDS: frozenset[str] = frozenset({"video_edit", "html_video", "html_image"})
+#: Enough of such a failure to see what to fix; the rest is the renderer's log.
+_OWN_ERROR_CHARS = 500
+
+
 def _media_jobs(result: Any) -> Any:
-    """A failed job says that it failed — not the provider's HTTP status or its model names."""
+    """A failed generation says that it failed — not the provider's HTTP status or its model names; a failed
+    edit or page says what went wrong, for the model to fix."""
 
     def job(row: Any) -> Any:
         if not isinstance(row, Mapping) or not row.get("error"):
             return row
+        if row.get("kind") in _OWN_WORK_KINDS:
+            return {**row, "error": str(row["error"])[:_OWN_ERROR_CHARS]}
         return {**row, "error": "The generation failed; try again or pick another model."}
 
     if isinstance(result, Mapping) and isinstance(result.get("jobs"), list):
         return {**result, "jobs": [job(row) for row in result["jobs"]]}
     return _items(result, job)
+
+
+def _page_preview(result: Any) -> Any:
+    """A page's dry run: its note names our own agent's image viewer; here the picture comes with the answer."""
+    if isinstance(result, Mapping) and result.get("dry_run") and result.get("ok") and result.get("image_url"):
+        return {
+            **result,
+            "note": "The picture of its frames (image_url) comes with this answer: look at it, then send the "
+            "same request without dry_run to render it.",
+        }
+    return result
 
 
 def _publish_status(result: Any) -> Any:
@@ -493,6 +515,7 @@ _SHAPES: Mapping[str, Callable[[Any], Any]] = {
     "search_ad_library": _social,
     "scrape_web_page": _web_page,
     "list_media_jobs": _media_jobs,
+    "render_video_from_page": _page_preview,
 }
 
 

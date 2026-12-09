@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
 import re
 from typing import Any
@@ -85,7 +86,7 @@ def test_the_surface_has_one_tool_per_action_and_the_cards() -> None:
         t.name for t in tools if "model" in ((t.meta or {}).get("ui") or {}).get("visibility", ["model"])
     }
 
-    assert len(ACTIONS) == 119
+    assert len(ACTIONS) == 128
     assert visible == {a.name for a in ACTIONS} | CARD_TOOLS
     assert asyncio.run(server.list_prompts()) == []
 
@@ -161,7 +162,9 @@ _ADDS_ONLY = frozenset(
     {
         "create_draft_listings", "create_products", "add_supplier_product", "confirm_category",
         "set_listing_problems_hidden", "refresh_store_listings", "generate_image", "generate_images",
-        "edit_image", "generate_video", "save_file_from_url",
+        "edit_image", "generate_video", "save_file_from_url", "save_attached_files", "edit_video",
+        "render_video_from_page", "render_picture_from_page", "generate_speech", "generate_music",
+        "voice_over_video", "dub_video",
     }
 )
 
@@ -430,6 +433,264 @@ def test_queued_media_points_at_the_card_not_at_a_command(fake_api_url: str) -> 
     assert "job-status" not in answer["note"]
 
 
+# --------------------------------------------------------------------------- media production
+
+_QUEUED_EDIT = {"status": "queued", "count": 1, "job_ids": ["j1"], "delivery": "caller",
+                "note": "Read the job with `media job-status`, passing wait_seconds (up to 25)."}
+_EDIT_PROBLEMS = {"dry_run": True, "ok": False, "total_seconds": 0, "scenes": [],
+                  "problems": [{"path": "scenes[0].shots[0].end", "message": "past the clip's end"}],
+                  "warnings": [], "note": "Fix every problem listed (each names its place in the body)."}
+
+
+@respx.mock
+@pytest.mark.usefixtures("env_pointing_at_fake_api")
+@pytest.mark.parametrize(
+    ("answered", "note_has", "note_lacks"),
+    [
+        pytest.param(_QUEUED_EDIT, "sellerclaw_media", "job-status", id="a-queued-edit-points-at-the-card"),
+        pytest.param(_EDIT_PROBLEMS, "Fix every problem", "sellerclaw_media", id="a-dry-run-keeps-what-to-fix"),
+    ],
+)
+def test_edit_video_answers_point_at_the_card_but_a_dry_run_keeps_its_own_note(
+    fake_api_url: str, answered: dict[str, Any], note_has: str, note_lacks: str
+) -> None:
+    route = respx.post(f"{fake_api_url}/agent/media/edit-video-jobs").mock(
+        return_value=httpx.Response(202, json=answered)
+    )
+    scenes = [{"shots": [{"video_url": "https://files.test/c.mp4", "end": 3}], "say": "Warm light."}]
+
+    answer = BY_NAME["edit_video"].run({"scenes": scenes, "frame": "9:16", "voice": "Maya", "dry_run": True})
+
+    assert _sent(route) == {"scenes": scenes, "frame": "9:16", "voice": "Maya", "dry_run": True}
+    assert note_has in answer["note"]
+    assert note_lacks not in answer["note"]
+
+
+@respx.mock
+@pytest.mark.usefixtures("env_pointing_at_fake_api")
+@pytest.mark.parametrize(
+    ("values", "method", "path", "body", "note_has"),
+    [
+        pytest.param(
+            {"step": "prepare", "video_url": "https://files.test/v.mp4", "target_language": "de",
+             "voice_model": "elevenlabs-multilingual-v2"},
+            "POST", "/agent/media/dub-drafts",
+            {"video_url": "https://files.test/v.mp4", "target_language": "de", "model": "elevenlabs-multilingual-v2"},
+            "dub only after that yes",
+            id="prepare-makes-a-draft-and-waits-for-the-owner",
+        ),
+        pytest.param(
+            {"step": "revise", "draft_id": "D1", "phrases": [{"index": 1, "text": "Und ich bin Anna."}],
+             "voices": {"A": "Vincent"}},
+            "POST", "/agent/media/dub-drafts/D1/revisions",
+            {"phrases": [{"index": 1, "text": "Und ich bin Anna."}], "voices": {"A": "Vincent"}},
+            "dub only after that yes",
+            id="revise-makes-a-new-draft-of-that-one",
+        ),
+        pytest.param(
+            {"step": "dub", "draft_id": "D1", "lipsync_model": "sync-lipsync-2-pro"},
+            "POST", "/agent/media/dub-jobs",
+            {"draft_id": "D1", "model": "sync-lipsync-2-pro"},
+            "sellerclaw_media",
+            id="dub-runs-the-draft-with-its-lip-sync-model",
+        ),
+    ],
+)
+def test_dub_video_runs_the_step_it_names(
+    fake_api_url: str, values: dict[str, Any], method: str, path: str, body: dict[str, Any], note_has: str
+) -> None:
+    route = respx.route(method=method, url=f"{fake_api_url}{path}").mock(
+        return_value=httpx.Response(202, json={**_QUEUED_EDIT, "job_ids": ["d1"]})
+    )
+
+    answer = BY_NAME["dub_video"].run(values)
+
+    assert _sent(route) == body
+    assert note_has in answer["note"]
+    assert "job-status" not in answer["note"]
+
+
+@respx.mock
+@pytest.mark.usefixtures("env_pointing_at_fake_api")
+@pytest.mark.parametrize(
+    ("values", "refusal"),
+    [
+        pytest.param(
+            {"step": "prepare", "video_url": "https://files.test/v.mp4"},
+            "step prepare needs target_language", id="prepare-without-a-language",
+        ),
+        pytest.param({"step": "dub"}, "step dub needs draft_id", id="dub-without-a-draft"),
+        pytest.param(
+            {"step": "revise", "draft_id": "D1"}, "step revise needs phrases or voices", id="revise-with-no-change",
+        ),
+        pytest.param(
+            {"step": "dub", "draft_id": "D1", "phrases": [{"index": 0, "text": "Hallo"}]},
+            "step dub does not take phrases", id="a-change-sent-with-the-dub",
+        ),
+        pytest.param(
+            {"step": "prepare", "video_url": "https://files.test/v.mp4", "target_language": "de",
+             "lipsync_model": "sync-lipsync-2-pro"},
+            "step prepare does not take lipsync_model", id="the-lip-sync-model-before-there-is-a-draft",
+        ),
+    ],
+)
+def test_dub_video_refuses_a_step_it_cannot_run_before_anything_is_sent(
+    fake_api_url: str, values: dict[str, Any], refusal: str
+) -> None:
+    route = respx.route(host="api.test.sellerclaw.ai").mock(return_value=httpx.Response(202, json=_QUEUED_EDIT))
+
+    with pytest.raises(UserInputError, match=re.escape(refusal)):
+        BY_NAME["dub_video"].run(values)
+
+    assert not route.called
+
+
+def test_attached_files_are_declared_the_way_chatgpt_hands_them_over() -> None:
+    """ChatGPT's scan refuses a file input that is not listed in openai/fileParams or that leaves out the
+    object's fields: download_url and file_id required, mime_type and file_name declared."""
+    server = build_chatgpt_http_server(issuer_url=ISSUER, resource_url=RESOURCE, api_url=ISSUER)
+    tool = next(t for t in asyncio.run(server.list_tools()) if t.name == "save_attached_files")
+    item = tool.input_schema["properties"]["files"]["items"]
+
+    assert (tool.meta or {}).get("openai/fileParams") == ["files"]
+    assert tool.input_schema["required"] == ["files"]
+    assert item["type"] == "object"
+    assert set(item["properties"]) == {"download_url", "file_id", "mime_type", "file_name"}
+    assert item["required"] == ["download_url", "file_id"]
+
+
+@respx.mock
+@pytest.mark.usefixtures("env_pointing_at_fake_api")
+def test_attached_files_land_in_the_owner_s_files_under_their_own_names(fake_api_url: str) -> None:
+    stored = [
+        {"file_id": "f1", "filename": "lamp.mp4", "content_type": "video/mp4", "size_bytes": 9,
+         "download_url": "https://files.test/f1/lamp.mp4"},
+        {"file_id": "f2", "filename": "file", "content_type": "image/png", "size_bytes": 9,
+         "download_url": "https://files.test/f2/file"},
+    ]
+    route = respx.post(f"{fake_api_url}/agent/files/from-url").mock(
+        side_effect=[httpx.Response(201, json=row) for row in stored]
+    )
+    files = [
+        {"download_url": "https://files.oai.test/1", "file_id": "file_1", "mime_type": "video/mp4",
+         "file_name": "lamp.mp4"},
+        {"download_url": "https://files.oai.test/2", "file_id": "file_2"},
+    ]
+
+    answer = BY_NAME["save_attached_files"].run({"files": files})
+
+    assert [json.loads(call.request.content) for call in route.calls] == [
+        {"url": "https://files.oai.test/1", "filename": "lamp.mp4"},
+        {"url": "https://files.oai.test/2"},
+    ]
+    assert answer == {"files": stored}
+
+
+@respx.mock
+@pytest.mark.usefixtures("env_pointing_at_fake_api")
+def test_the_file_object_chatgpt_fills_in_passes_the_server_s_argument_check(fake_api_url: str) -> None:
+    route = respx.post(f"{fake_api_url}/agent/files/from-url").mock(
+        return_value=httpx.Response(201, json={"file_id": "f1", "download_url": "https://files.test/f1/a.png"})
+    )
+    server = build_chatgpt_http_server(issuer_url=ISSUER, resource_url=RESOURCE, api_url=ISSUER)
+    files = [{"download_url": "https://files.oai.test/1", "file_id": "file_1", "file_name": "a.png"}]
+
+    result = asyncio.run(server.call_tool("save_attached_files", {"files": files}))
+
+    assert json.loads(route.calls.last.request.content) == {"url": "https://files.oai.test/1", "filename": "a.png"}
+    assert "files.test/f1/a.png" in " ".join(block.text for block in result.content if block.type == "text")
+
+
+@respx.mock
+@pytest.mark.usefixtures("env_pointing_at_fake_api")
+def test_a_bare_file_id_gets_our_sentence_rather_than_the_sdk_s_type_error() -> None:
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    route = respx.route(host="api.test.sellerclaw.ai").mock(return_value=httpx.Response(201, json={}))
+    server = build_chatgpt_http_server(issuer_url=ISSUER, resource_url=RESOURCE, api_url=ISSUER)
+
+    with pytest.raises(ToolError, match="came without a download link"):
+        asyncio.run(server.call_tool("save_attached_files", {"files": ["file_1"]}))
+
+    assert not route.called
+
+
+@respx.mock
+@pytest.mark.usefixtures("env_pointing_at_fake_api")
+def test_an_attached_file_the_library_refuses_is_named_beside_the_ones_saved(fake_api_url: str) -> None:
+    saved = {"file_id": "f1", "filename": "a.png", "content_type": "image/png", "size_bytes": 9,
+             "download_url": "https://files.test/f1/a.png"}
+    respx.post(f"{fake_api_url}/agent/files/from-url").mock(
+        side_effect=[
+            httpx.Response(201, json=saved),
+            httpx.Response(413, json={"detail": {"code": "file_too_large", "message": "The file is over 100 MB."}}),
+        ]
+    )
+    files = [
+        {"download_url": "https://files.oai.test/1", "file_id": "file_1", "file_name": "a.png"},
+        {"download_url": "https://files.oai.test/2", "file_id": "file_2", "file_name": "long.mov"},
+    ]
+
+    answer = BY_NAME["save_attached_files"].run({"files": files})
+
+    assert answer["files"] == [saved]
+    assert [row["file_name"] for row in answer["refused"]] == ["long.mov"]
+    assert "100 MB" in answer["refused"][0]["error"]
+
+
+@respx.mock
+@pytest.mark.usefixtures("env_pointing_at_fake_api")
+@pytest.mark.parametrize(
+    ("files", "refusal"),
+    [
+        pytest.param([], "Attach the files in this chat first", id="nothing-attached"),
+        pytest.param(
+            [{"download_url": "https://files.oai.test/1", "file_id": "file_1"},
+             {"file_id": "file_2", "file_name": "clip.mov"}],
+            "The file clip.mov came without a download link",
+            id="a-mobile-attachment-without-its-link-saves-none",
+        ),
+        pytest.param(["file_abc"], "File 1 came without a download link", id="an-id-the-host-never-filled-in"),
+        pytest.param(
+            [{"download_url": "https://files.oai.test/x", "file_id": "f"}] * 11, "Up to 10 files", id="too-many",
+        ),
+    ],
+)
+def test_attached_files_without_a_way_to_fetch_them_are_refused_before_anything_is_saved(
+    files: list[Any], refusal: str
+) -> None:
+    route = respx.route(host="api.test.sellerclaw.ai").mock(return_value=httpx.Response(201, json={}))
+
+    with pytest.raises(UserInputError, match=re.escape(refusal)):
+        BY_NAME["save_attached_files"].run({"files": files})
+
+    assert not route.called
+
+
+_JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 64
+
+
+@respx.mock
+@pytest.mark.usefixtures("env_pointing_at_fake_api")
+def test_a_clip_s_frames_come_back_as_a_picture_beside_the_answer(fake_api_url: str) -> None:
+    """ChatGPT cuts a clip from what it can see, as Claude does: the picture of frames is an image block."""
+    picture = "https://files.test.sellerclaw.ai/agent/files/sb/storyboard.jpg"
+    board = {"duration_seconds": 8.0, "width": 1080, "height": 1920, "has_sound": True,
+             "image_url": picture, "times": [0.0, 4.0]}
+    route = respx.get(f"{fake_api_url}/agent/media/storyboard").mock(return_value=httpx.Response(200, json=board))
+    respx.get(picture).mock(return_value=httpx.Response(200, content=_JPEG))
+    server = build_chatgpt_http_server(issuer_url=ISSUER, resource_url=RESOURCE, api_url=ISSUER)
+
+    result = asyncio.run(server.call_tool("see_video_frames", {"url": "https://files.test/c.mp4", "frames": 8}))
+    blocks = list(result.content)
+
+    assert dict(route.calls.last.request.url.params) == {"url": "https://files.test/c.mp4", "frames": "8"}
+    assert [block.type for block in blocks] == ["text", "image"]
+    assert json.loads(blocks[0].text) == board
+    assert blocks[1].mime_type == "image/jpeg"
+    assert base64.b64decode(blocks[1].data) == _JPEG
+
+
 @respx.mock
 @pytest.mark.parametrize(
     ("action", "platform", "values", "command"),
@@ -537,6 +798,8 @@ _EXTRA = {
     "get_social_posts": {"handle": "brand"},
     "preview_import": {"file_id": "f1"},
     "delete_draft_listings": {"listing_ids": ["L1"]},
+    "dub_video": {"video_url": "https://files.test/v.mp4", "target_language": "de"},
+    "save_attached_files": {"files": [{"download_url": "https://files.oai.test/a.png", "file_id": "file_1"}]},
 }
 _SAMPLE = {"string": "x", "integer": 1, "number": 1.5, "boolean": True, "object": {"a": "b"}}
 
@@ -620,6 +883,11 @@ _OUTSIDE = tuple(
         r"POST /agent/suppliers/price-list/out-of-sale$",
         r"\w+ /agent/(research|web|store-audit)/",
         r"POST /agent/media/(images|images/edit|image-jobs|video-jobs)$",
+        # Voices, music and lip-sync come from providers; an edit voices its narrator and fetches direct
+        # links, a page loads public CDNs, a storyboard reads a link that may be anywhere on the web.
+        r"POST /agent/media/(speech|music-jobs|voice-over-jobs|dub-drafts|dub-drafts/[^/]+/revisions|dub-jobs)$",
+        r"POST /agent/media/(edit-video-jobs|html-video-jobs|html-image-jobs)$",
+        r"GET /agent/media/storyboard$",
         r"POST /agent/files/from-url$",
         r"PATCH /agent/sales-channels/[^/]+$",
         r"POST /agent/stores/[^/]+/(create-drafts|bulk-listing-jobs|listings/sync-stock|listings/sync)$",
