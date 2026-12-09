@@ -65,6 +65,7 @@ Many groups take an id as the **first positional** (e.g. a store id for `shopify
 | `ad-accounts` | Connected ad accounts and strategy settings. |
 | `google-ads` | Campaigns, ad groups, ads, keywords, PMax assets, metrics. |
 | `facebook-ads` | Meta campaigns, ad sets, ads, audiences, metrics. |
+| `amazon-ads` | Amazon Sponsored Products, Brands and Display — one ad account per country: campaigns, ad groups, product ads, keywords, targets, bids, recommendations, reports. |
 | `klaviyo` | Email marketing: audiences, analytics, approval-gated campaigns. |
 
 ## Suppliers & email

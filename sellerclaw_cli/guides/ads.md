@@ -14,6 +14,7 @@ Channels and their command groups:
 
 - `google-ads` — campaigns, ad groups, ads, keywords, PMax assets, metrics.
 - `facebook-ads` — campaigns, ad sets, ads, audiences, metrics.
+- `amazon-ads` — Amazon Sponsored Products, Brands and Display. Each country is its own ad account (pass its id from `ad-accounts list`); `entities` lists what `list` / `create` / `update` / `archive` manage, `launch-sp` builds a whole paused campaign in one call, `create-report` + `get-report` read search terms and keyword performance.
 - `ebay-promoted` — Promoted Listings campaigns, which listings already advertise where (`ads`), performance reports, and campaign changes (launches and higher rates need the owner's approval).
 - `klaviyo` — `segments`, `lists`, `profiles`, `campaigns`, `flows`, `metrics`.
 
@@ -29,5 +30,6 @@ sellerclaw_describe(group="klaviyo", command="draft-campaign")   # then sellercl
 sellerclaw_describe(group="klaviyo", command="send-campaign")
 ```
 
-The same pattern applies to `google-ads` / `facebook-ads` create/update commands: describe the command,
-build the body it specifies, then `sellerclaw_write`.
+The same pattern applies to `google-ads` / `facebook-ads` / `amazon-ads` create/update commands: describe the
+command, build the body it specifies, then `sellerclaw_write`. New campaigns are created paused on every platform;
+turning one on or raising a budget or bid answers `pending_approval` until the owner approves.

@@ -7,7 +7,10 @@ from sellerclaw_cli._command_group import Cmd, build_group
 NAME = "ad-accounts"
 
 SPECS = (
-    Cmd("list", "GET", "/agent/ad-accounts", summary="List connected ad accounts (Meta, Google)."),
+    Cmd("list", "GET", "/agent/ad-accounts", summary=(
+            "List connected ad accounts (Meta, Google, Amazon). Amazon has one account per country: "
+            "its `country_code` and `currency_code` say which."
+        ),),
     Cmd(
         "get-strategy",
         "GET",

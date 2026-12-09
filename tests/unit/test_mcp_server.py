@@ -655,6 +655,10 @@ _LOOKUP_GROUPS = frozenset({"research-catalog", "research-seo", "research-social
 #: business depends on. Adding one here is that same decision, made on purpose.
 _POST_READS = frozenset(
     {
+        ("amazon-ads", "create-report"),
+        ("amazon-ads", "list"),
+        ("amazon-ads", "recommendations"),
+        ("amazon-ads", "request"),
         ("amazon-listings", "find-asin"),
         ("attributes", "schema"),
         ("attributes", "values"),

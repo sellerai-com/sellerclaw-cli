@@ -361,6 +361,7 @@ MCP_VISIBLE_GROUPS: frozenset[str] = frozenset(
         "ad-accounts",
         "google-ads",
         "facebook-ads",
+        "amazon-ads",
         "klaviyo",
         "email",
         # Suppliers and Amazon's own warehouse
