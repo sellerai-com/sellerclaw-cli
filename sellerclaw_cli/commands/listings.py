@@ -514,7 +514,8 @@ SPECS = (
                 help=(
                     "This marketplace's own fields, settled once for the batch — eBay: api_kind, "
                     "fulfillment_policy_id, payment_policy_id, return_policy_id, "
-                    "merchant_location_key, condition, sell_prices; Etsy: taxonomy_id, "
+                    "merchant_location_key, condition, condition_description, sell_prices; Etsy: "
+                    "taxonomy_id, "
                     "shipping_profile_id, return_policy_id, who_made, when_made, is_supply; "
                     "Walmart: the item spec and sell_prices; TikTok: category_id; Amazon: asins, "
                     "condition_type. A "

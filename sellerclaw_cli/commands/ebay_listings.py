@@ -11,6 +11,19 @@ NAME = "ebay-listings"
 # warmed on connect + refreshed periodically; pass --live on search to hit eBay directly. The
 # draft/publish ops stay under the store resource (/agent/stores/{store_id}/ebay-*).
 
+# eBay's item conditions a new listing may claim. Help only, not a local check: the server holds the
+# list and answers an unknown value with it, so a condition eBay adds needs no CLI release to be used.
+_CONDITION_HELP = (
+    "Item condition, as eBay's Inventory API names it: NEW, NEW_OTHER (\"New without tags\" / "
+    "\"Open box\"), NEW_WITH_DEFECTS, SELLER_REFURBISHED, LIKE_NEW, PRE_OWNED_EXCELLENT, "
+    "USED_EXCELLENT (\"Used\"; \"Pre-owned - Good\" in clothing), PRE_OWNED_FAIR, USED_VERY_GOOD, "
+    "USED_GOOD, USED_ACCEPTABLE or FOR_PARTS_OR_NOT_WORKING. Each category takes only some of them."
+)
+_CONDITION_DESCRIPTION_HELP = (
+    "The seller's words on the condition of goods that are not brand new — wear, marks, what is "
+    "missing (max 1000 chars). Shown to buyers; set it while the listing is a draft."
+)
+
 # The "lazy" draft body: only product_ids is required — the server places the category and fills the
 # item specifics when they are omitted. Shared by create-drafts and preview-drafts.
 _LAZY_DRAFT_BODY = (
@@ -31,11 +44,8 @@ _LAZY_DRAFT_BODY = (
         ),
     ),
     body_field("title", help="Listing title (max 80 chars); defaults to the product name."),
-    body_field(
-        "condition",
-        choices=("NEW", "USED", "REFURBISHED"),
-        help="Item condition (defaults to NEW).",
-    ),
+    body_field("condition", help=f"{_CONDITION_HELP} Defaults to NEW."),
+    body_field("condition_description", help=_CONDITION_DESCRIPTION_HELP),
     body_field(
         "merchant_location_key",
         help=(
@@ -319,11 +329,8 @@ SPECS = (
                     "SellerClaw 'category_id' is accepted too)."
                 ),
             ),
-            body_field(
-                "condition",
-                choices=("NEW", "USED", "REFURBISHED"),
-                help="Item condition.",
-            ),
+            body_field("condition", help=_CONDITION_HELP),
+            body_field("condition_description", help=_CONDITION_DESCRIPTION_HELP),
             # Ids as SellerClaw reports them (`ebay-store list-locations` / `list-policies`) —
             # eBay's own ids belong to the publish path, not to this API.
             body_field(
@@ -444,11 +451,8 @@ SPECS = (
                     "SellerClaw 'category_id' is accepted too)."
                 ),
             ),
-            body_field(
-                "condition",
-                choices=("NEW", "USED", "REFURBISHED"),
-                help="Item condition.",
-            ),
+            body_field("condition", help=_CONDITION_HELP),
+            body_field("condition_description", help=_CONDITION_DESCRIPTION_HELP),
             # Ids as SellerClaw reports them (`ebay-store list-locations` / `list-policies`) —
             # eBay's own ids belong to the publish path, not to this API.
             body_field(

@@ -295,3 +295,43 @@ def test_traffic_refuses_a_metric_ebay_does_not_have_before_asking(
 
     assert result.exit_code != 0
     assert route.call_count == 0
+
+
+#: Every eBay command that writes a condition: the draft and both edits.
+_CONDITION_COMMANDS = [
+    pytest.param(
+        ["create-drafts", STORE_ID],
+        "post",
+        f"/agent/stores/{STORE_ID}/ebay-draft-listings",
+        {"product_ids": ["33333333-3333-4333-8333-333333333333"]},
+        id="create-drafts",
+    ),
+    *(
+        pytest.param([command, STORE_ID, LISTING_ID], "patch", path, {}, id=param.id)
+        for param in _EDIT_COMMANDS
+        for command, path in [param.values]
+    ),
+]
+
+
+@respx.mock
+@pytest.mark.parametrize(("args", "method", "path", "base"), _CONDITION_COMMANDS)
+def test_any_ebay_condition_and_its_description_reach_the_server(
+    env_pointing_at_fake_api: None,  # noqa: ARG001
+    fake_api_url: str,
+    args: list[str],
+    method: str,
+    path: str,
+    base: dict[str, object],
+) -> None:
+    """The server holds eBay's list of conditions: one outside the three this CLI once knew is sent
+    as written, not refused here."""
+    route = getattr(respx, method)(f"{fake_api_url}{path}").mock(
+        return_value=httpx.Response(200, json={"id": LISTING_ID})
+    )
+    body = {**base, "condition": "USED_GOOD", "condition_description": "Scuff on the left sole."}
+
+    result = runner.invoke(app, ["ebay-listings", *args, "-b", json.dumps(body)])
+
+    assert result.exit_code == 0, result.stderr
+    assert json.loads(route.calls.last.request.content) == body
