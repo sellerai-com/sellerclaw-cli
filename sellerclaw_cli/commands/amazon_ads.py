@@ -90,7 +90,7 @@ SPECS = (
                 required=True,
                 repeatable=True,
                 help="The entities, as Amazon expects them (see the amazon_ads_api skill).",
-                example=[{"campaignId": "123", "name": "Mugs — exact", "state": "ENABLED", "defaultBid": 0.75}],
+                example=[{"campaignId": "123", "name": "Mugs - exact", "state": "ENABLED", "defaultBid": 0.75}],
             ),
             body_field(
                 "variant",
