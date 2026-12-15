@@ -15,7 +15,8 @@ SPECS = (
             "What Amazon posted to the store's account over a trailing window: totals per Amazon "
             "transaction type (Shipment, Refund, ServiceFee, Adjustment…) and currency, plus the net and "
             "what Amazon still holds back (`on_hold`). Money after Amazon's fees, each sale once — not "
-            "sales: for revenue and order counts use `analytics metrics`. "
+            "sales: for revenue and order counts use `analytics metrics`. Payouts to the seller's bank are "
+            "stated apart (`paid_out`): the same money leaving, never to be added to the net. "
             "Amazon's own figures and names — nothing estimated. 'truncated' means a busy store had "
             "more transactions than one answer reads; narrow the window."
         ),
