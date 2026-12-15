@@ -13,7 +13,9 @@ SPECS = (
         "/agent/amazon/stores/{store_id}/finances/summary",
         summary=(
             "What Amazon posted to the store's account over a trailing window: totals per Amazon "
-            "transaction type (Shipment, Refund, ServiceFee, Adjustment…) and currency, plus the net. "
+            "transaction type (Shipment, Refund, ServiceFee, Adjustment…) and currency, plus the net and "
+            "what Amazon still holds back (`on_hold`). Money after Amazon's fees, each sale once — not "
+            "sales: for revenue and order counts use `analytics metrics`. "
             "Amazon's own figures and names — nothing estimated. 'truncated' means a busy store had "
             "more transactions than one answer reads; narrow the window."
         ),
