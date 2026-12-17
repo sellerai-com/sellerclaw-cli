@@ -874,6 +874,39 @@ def test_one_order_card_prints_the_address_but_not_the_phone_or_email() -> None:
             },
             id="studio-photo-strip-keeps-thumbnails",
         ),
+        pytest.param(
+            "sellerclaw_listings",
+            {
+                "listings": {
+                    "items": [
+                        {
+                            "listing_id": "g-1",
+                            "total_quantity": 0,
+                            "fulfilled_by_amazon": True,
+                            "amazon_quantity": 70,
+                            "ready": True,
+                        },
+                        {"listing_id": "g-2", "total_quantity": 18},
+                    ],
+                    "total": 2,
+                }
+            },
+            {
+                "listings": {
+                    "items": [
+                        {
+                            "listing_id": "g-1",
+                            "total_quantity": 0,
+                            "fulfilled_by_amazon": True,
+                            "amazon_quantity": 70,
+                        },
+                        {"listing_id": "g-2", "total_quantity": 18},
+                    ],
+                    "total": 2,
+                }
+            },
+            id="listings-keep-what-amazon-holds",
+        ),
     ],
 )
 def test_cards_hand_chatgpt_what_they_draw(tool: str, payload: dict[str, Any], expected: dict[str, Any]) -> None:

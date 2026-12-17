@@ -92,6 +92,9 @@ _ATTENTION = _fields(
     ),
 )
 
+#: Units in Amazon's warehouse beside the seller's own count: the card prints "70 in stock at Amazon".
+_AT_AMAZON = ("fulfilled_by_amazon", "amazon_quantity")
+
 _LISTINGS = _fields(
     "filters",
     "sole_match",
@@ -100,18 +103,19 @@ _LISTINGS = _fields(
         "total",
         items=_fields(
             "listing_id", "sales_channel_id", "platform", "title", "image_url", "price_min", "price_max",
-            "currency", "total_quantity", "variation_count", "sale_state", "statuses",
+            "currency", "total_quantity", *_AT_AMAZON, "variation_count", "sale_state", "statuses",
         ),
     ),
     listing=_fields(
         "title", "image_url", "images", "videos", "sales_channel_id", "platform", "url", "price", "currency",
-        "quantity", "status", "sale_state", "last_seen_at", "product_id", "group_id",
+        "quantity", *_AT_AMAZON, "status", "sale_state", "last_seen_at", "product_id", "group_id",
         sale_blockers=_fields("code", "message"),
     ),
     group=_fields(
         "listing_id", "product_id", "sales_channel_id", "platform", "title", "image_url", "images", "videos",
-        "url", "currency", "price_min", "price_max", "total_quantity", "statuses", "sale_state", "last_seen_at",
-        variations=_fields("variation_id", "options", "sku", "price", "quantity", "sale_state"),
+        "url", "currency", "price_min", "price_max", "total_quantity", *_AT_AMAZON, "statuses", "sale_state",
+        "last_seen_at",
+        variations=_fields("variation_id", "options", "sku", "price", "quantity", *_AT_AMAZON, "sale_state"),
         problems=_PROBLEM,
     ),
     problems=_fields(items=_PROBLEM),
@@ -145,7 +149,7 @@ _PRODUCTS = _fields(
     listings=_fields(
         items=_fields(
             "listing_id", "sales_channel_id", "platform", "price_min", "price_max", "currency", "total_quantity",
-            "statuses", "sale_state", "sale_blocker_codes", "url",
+            *_AT_AMAZON, "statuses", "sale_state", "sale_blocker_codes", "url",
         )
     ),
     problems=_fields(items={**_PROBLEM, "sales_channel_id": True}),
