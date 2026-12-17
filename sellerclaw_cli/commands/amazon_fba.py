@@ -73,9 +73,8 @@ SPECS = (
         "/agent/amazon/stores/{store_id}/fba/refresh",
         summary=(
             "Re-read the warehouse from Amazon now — for a shipment that just landed, or a store "
-            "connected minutes ago. Amazon serves these figures from a cache it refreshes about "
-            "once a day, so calling this repeatedly returns the same numbers: it is for 'something "
-            "just changed', never for polling."
+            "connected minutes ago. SellerClaw reads it every two hours by itself, so this is for "
+            "'something just changed', never for polling."
         ),
     ),
     Cmd(
