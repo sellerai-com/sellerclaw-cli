@@ -88,6 +88,9 @@ sellerclaw_read(group="ebay-listings", command="traffic", positionals={"store_id
 sellerclaw_read(group="amazon-finances", command="summary", positionals={"store_id": STORE_ID}, flags={"days": 30})
 sellerclaw_read(group="amazon-finances", command="payouts", positionals={"store_id": STORE_ID})
 sellerclaw_read(group="amazon-finances", command="order", positionals={"store_id": STORE_ID, "order_id": ORDER_ID})
+# What Amazon would take from a sale, by its own estimate, before buying stock or setting a price
+sellerclaw_read(group="amazon-finances", command="estimate-fees", positionals={"store_id": STORE_ID},
+  body={"items": [{"asin": "B0DQWFQ51G", "price": 49.99}]})
 ```
 
 eBay counts the last days late, so a traffic window ends three days back unless `end` says otherwise
