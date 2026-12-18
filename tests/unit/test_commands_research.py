@@ -89,15 +89,38 @@ def test_social_profile_commands_post_body_to_their_endpoint(
     assert json.loads(route.calls.last.request.content) == body
 
 
+@pytest.mark.parametrize(
+    "body",
+    [
+        pytest.param(
+            {"platform": "tiktok", "query": "dog toy", "region": "US", "period": 30, "limit": 20},
+            id="tiktok",
+        ),
+        pytest.param(
+            {
+                "platform": "facebook",
+                "query": "dog toy",
+                "country": "US",
+                "status": "all",
+                "order_by": "impression",
+                "media_type": "video",
+                "start_date": "2026-11-01",
+                "end_date": "2026-11-30",
+                "cursor": "page-2",
+            },
+            id="facebook",
+        ),
+    ],
+)
 @respx.mock
-def test_ad_library_search_accepts_tiktok_with_its_filters(
+def test_ad_library_search_accepts_each_platform_with_its_filters(
     env_pointing_at_fake_api: None,  # noqa: ARG001
     fake_api_url: str,
+    body: dict[str, object],
 ) -> None:
     route = respx.post(f"{fake_api_url}/agent/research/social/ad-library-search").mock(
         return_value=httpx.Response(200, json={"provider": "sociavault", "response": {}})
     )
-    body = {"platform": "tiktok", "query": "dog toy", "region": "US", "period": 30, "limit": 20}
 
     result = runner.invoke(app, ["research-social", "ad-library-search", "-b", json.dumps(body)])
 

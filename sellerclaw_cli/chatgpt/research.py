@@ -245,8 +245,8 @@ ACTIONS = (
     action(
         "search_ad_library",
         "Search an ad library",
-        "Ads running in the Meta, Google, TikTok or LinkedIn ad library for a brand, product or "
-        "keyword. Uses credits.",
+        "Ads in the Meta, TikTok or LinkedIn ad library for a brand, product or keyword, or the "
+        "advertisers Google knows by that name. Uses credits.",
         (
             Param(
                 "platform",
@@ -256,7 +256,23 @@ ACTIONS = (
                 choices=("facebook", "google", "tiktok", "linkedin"),
             ),
             Param("query", "string", "Brand, product or keyword.", required=True),
-            Param("region", "string", "TikTok, Google: country code."),
+            Param("country", "string", "Facebook: two-letter country code; all countries if omitted."),
+            Param(
+                "status",
+                "string",
+                "Facebook: active (default), inactive or all.",
+                choices=("active", "inactive", "all"),
+            ),
+            Param(
+                "media_type",
+                "string",
+                "Facebook: meme is an image with text, image_and_meme is any image.",
+                choices=("all", "image", "video", "meme", "image_and_meme", "none"),
+            ),
+            Param("order_by", "string", "Facebook: impression (default) or most_recent. TikTok: ctr, like and others."),
+            Param("start_date", "string", "Facebook, LinkedIn: shown from this day, YYYY-MM-DD."),
+            Param("end_date", "string", "Facebook, LinkedIn: shown up to this day, YYYY-MM-DD."),
+            Param("region", "string", "TikTok: country code."),
             Param("limit", "integer", "TikTok: results per page."),
             Param("cursor", "string", "The next page's cursor from the previous answer."),
         ),

@@ -6,13 +6,24 @@ from sellerclaw_cli._command_group import Cmd, body_field, build_group
 
 NAME = "research-social"
 
+_FACEBOOK_COUNTRY = (
+    "Facebook: one two-letter country code where the ads were shown, e.g. US. All countries if omitted."
+)
+_FACEBOOK_STATUS = "Facebook: active (default), inactive or all."
+_FACEBOOK_MEDIA_TYPE = (
+    "Facebook: video, image (no text on it), meme (image with text), image_and_meme (any image), none or all (default)."
+)
+
 # Each op is a POST to a concrete path matching the command name, backed by its own request model.
 SPECS = (
     Cmd(
         "ad-library-search",
         "POST",
         "/agent/research/social/ad-library-search",
-        summary="ad library search research.",
+        summary=(
+            "Search an ad library by keyword. Facebook covers Instagram too and lists running ads, most shown "
+            "first; Google answers with advertisers, not ads."
+        ),
         body=(
             body_field(
                 "platform",
@@ -24,17 +35,33 @@ SPECS = (
                 ),
             ),
             body_field("query", required=True, help="Search text (brand, product, keyword)."),
-            body_field("region", help="TikTok/Google: country code, e.g. US."),
+            body_field("country", help=_FACEBOOK_COUNTRY),
+            body_field("status", choices=("active", "inactive", "all"), help="Facebook: active is the default."),
+            body_field(
+                "media_type",
+                choices=("all", "image", "video", "meme", "image_and_meme", "none"),
+                help="Facebook: image has no text on it, meme is an image with text, image_and_meme is any image.",
+            ),
+            body_field("region", help="TikTok: country code, e.g. US."),
             body_field("period", type=int, help="TikTok: window in days — 7, 30 or 180."),
-            body_field("order_by", help="TikTok: for_you, impression, play_2s_rate, cvr, ctr, like."),
+            body_field(
+                "order_by",
+                help=(
+                    "Facebook: impression (most shown first, default) or most_recent. "
+                    "TikTok: for_you, impression, play_2s_rate, play_6s_rate, cvr, ctr, like."
+                ),
+            ),
             body_field("industry", help="TikTok: industry filter."),
             body_field("objective", help="TikTok: campaign objective, e.g. product_sales."),
             body_field("ad_format", choices=("spark_ads", "non_spark_ads"), help="TikTok: ad format."),
             body_field("ad_language", help="TikTok: ad language code, e.g. en."),
             body_field("countries", help="LinkedIn: comma-separated country codes, e.g. US,CA."),
-            body_field("start_date", help="LinkedIn: YYYY-MM-DD."),
-            body_field("end_date", help="LinkedIn: YYYY-MM-DD."),
-            body_field("cursor", help="Pagination cursor from the previous response."),
+            body_field(
+                "start_date",
+                help="Facebook, LinkedIn: YYYY-MM-DD. Facebook returns ads shown in the window, whenever they started.",
+            ),
+            body_field("end_date", help="Facebook, LinkedIn: YYYY-MM-DD."),
+            body_field("cursor", help="Facebook, TikTok, LinkedIn: pagination cursor from the previous response."),
             body_field("limit", type=int, help="TikTok: results per page, max 50."),
         ),
     ),
@@ -58,14 +85,14 @@ SPECS = (
             body_field("countries", help="LinkedIn: comma-separated country codes, e.g. US,CA."),
             body_field("domain", help="Advertiser domain (Google: domain or advertiser_id required)."),
             body_field("advertiser_id", help="Google advertiser id (Google: domain or advertiser_id required)."),
-            body_field("country", help="Country filter (Facebook)."),
+            body_field("country", help=_FACEBOOK_COUNTRY),
             body_field("region", help="Region filter (Google)."),
-            body_field("status", help="Ad status filter (Facebook)."),
+            body_field("status", help=_FACEBOOK_STATUS),
             body_field("cursor", help="Pagination cursor."),
             body_field("topic", help="Topic filter (Google)."),
             body_field("start_date", help="Start date filter (ISO-8601)."),
             body_field("end_date", help="End date filter (ISO-8601)."),
-            body_field("media_type", help="Media type filter (Facebook)."),
+            body_field("media_type", help=_FACEBOOK_MEDIA_TYPE),
             body_field("language", help="Language filter (Facebook)."),
             body_field("trim", type=bool, help="Trim the response payload."),
         ),

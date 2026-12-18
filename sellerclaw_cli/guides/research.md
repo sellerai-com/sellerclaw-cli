@@ -45,6 +45,10 @@ sellerclaw_read(group="research-social", command="instagram-profile", body={"han
 sellerclaw_read(group="research-social", command="tiktok-profile-videos",
   body={"handle": "rivalbrand", "sort_by": "popular"})
 
+# Ads others run on Facebook and Instagram for a product, most shown first. Without a country: the whole world.
+sellerclaw_read(group="research-social", command="ad-library-search",
+  body={"platform": "facebook", "query": "dog water bottle", "country": "US", "media_type": "video"})
+
 # One specific page, read as text — for pages no command above covers
 sellerclaw_read(group="web", command="scrape", flags={"url": "https://rival.example.com/product/123"})
 ```
@@ -119,7 +123,8 @@ decision, not the decision: changing what the owner earns is theirs to approve.
 - `research-seo` — `keyword-ideas`, `keyword-volume`, `autocomplete`, `people-also-ask`,
   `serp-competitors`, `amazon-products`, `amazon-reviews` (star rating and number of ratings
   only — Amazon no longer shows review texts), `product-search`, `content-sentiment`.
-- `research-social` — ad libraries (Facebook, Google, TikTok, LinkedIn), Reddit, TikTok/YouTube
+- `research-social` — ad libraries (Facebook, Google, TikTok, LinkedIn; Meta gives the order by
+  impressions but no counts for ordinary ads, so never state a number), Reddit, TikTok/YouTube
   trends, and a named account's public presence: `<platform>-profile` for follower counts and bio,
   `…-posts` / `…-videos` for what it publishes, `…-comments` for what its audience says,
   `tiktok-audience-demographics` for where that audience sits.
