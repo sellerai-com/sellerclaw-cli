@@ -13,7 +13,7 @@ sellerclaw_read(group="integrations", command="list")    # one-call overview acr
 Channels and their command groups:
 
 - `google-ads` — campaigns, ad groups, ads, keywords, PMax assets, metrics.
-- `facebook-ads` — campaigns, ad sets, ads, audiences, metrics.
+- `facebook-ads` — campaigns, ad sets, ads, audiences, metrics; and ordinary (not ad) posts on the owner's Facebook Page: `list-page-posts`, `create-page-post` (text, a link, one photo from `files`), `edit-page-post`, `delete-page-post` — each change waits for the owner's approval.
 - `amazon-ads` — Amazon Sponsored Products, Brands and Display. Each country is its own ad account (pass its id from `ad-accounts list`); `entities` lists what `list` / `create` / `update` / `archive` manage, `launch-sp` builds a whole paused campaign in one call, `create-report` + `get-report` read search terms and keyword performance.
 - `ebay-promoted` — Promoted Listings campaigns, which listings already advertise where (`ads`), performance reports, and campaign changes (launches and higher rates need the owner's approval).
 - `klaviyo` — `segments`, `lists`, `profiles`, `campaigns`, `flows`, `metrics`.

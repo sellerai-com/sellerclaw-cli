@@ -191,6 +191,65 @@ SPECS = (
         "/agent/ads/facebook/pages",
         summary="List the Meta Pages this ad account can advertise from (an ad runs as a Page).",
     ),
+    # Posts on the owner's Facebook Page — organic, not ads. Every change waits for the owner's
+    # approval (or their Autopilot): the answer is `pending_approval` or `approved_queued`.
+    Cmd(
+        "list-page-posts",
+        "GET",
+        "/agent/ads/facebook/page-posts",
+        summary="List the latest posts on the owner's Facebook Page, newest first (ids for edit/delete).",
+        flags=(
+            flag("page_id", help="The Page, by Meta's id. Omit it when the connection reaches one Page."),
+            flag("limit", type=int, minimum=1, maximum=50, help="How many posts (default 10)."),
+        ),
+    ),
+    Cmd(
+        "create-page-post",
+        "POST",
+        "/agent/ads/facebook/page-posts",
+        summary=(
+            "Ask the owner to publish a post on their Facebook Page: text, a link and/or one photo. "
+            "Nothing is posted until they approve."
+        ),
+        body=(
+            body_field("text", help="The post's text, exactly as it should read (up to 63,206 characters)."),
+            body_field(
+                "link",
+                help=(
+                    "A web address to share (https://...). Without a photo Facebook shows its preview; "
+                    "with a photo it is added at the end of the text."
+                ),
+            ),
+            body_field(
+                "file_id",
+                help=(
+                    "One photo: the file_id from `files upload` or `files from-url`. "
+                    "JPEG, PNG, GIF, BMP or TIFF, up to 10 MB."
+                ),
+            ),
+            body_field(
+                "page_id",
+                help="The Page, by Meta's id. Omit it with one Page; with several the refusal lists them.",
+            ),
+            body_field("summary", help="One line for the owner on why this post, shown on the approval."),
+        ),
+    ),
+    Cmd(
+        "edit-page-post",
+        "PATCH",
+        "/agent/ads/facebook/page-posts/{post_id}",
+        summary="Ask the owner to replace the text of a post on their Facebook Page (photo and link stay).",
+        body=(
+            body_field("text", required=True, help="The post's new text, in full."),
+            body_field("summary", help="One line for the owner on why the change."),
+        ),
+    ),
+    Cmd(
+        "delete-page-post",
+        "DELETE",
+        "/agent/ads/facebook/page-posts/{post_id}",
+        summary="Ask the owner to delete a post from their Facebook Page. A deleted post cannot come back.",
+    ),
     Cmd("list-creatives", "GET", "/agent/ads/facebook/adcreatives", summary="List ad creatives."),
     Cmd("list-audiences", "GET", "/agent/ads/facebook/audiences", summary="List custom audiences."),
     Cmd(
@@ -261,7 +320,9 @@ SPECS = (
     ),
 )
 
-app = build_group(NAME, "Meta (Facebook) Ads: campaigns, ad sets, ads, audiences, metrics.", SPECS)
+app = build_group(
+    NAME, "Meta (Facebook) Ads: campaigns, ad sets, ads, audiences, metrics — and posts on the owner's Page.", SPECS
+)
 
 
 def register(parent: typer.Typer) -> None:
