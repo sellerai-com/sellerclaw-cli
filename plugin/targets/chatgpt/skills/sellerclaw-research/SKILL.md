@@ -26,7 +26,9 @@ Most research tools spend the owner's credits; run what answers the question, no
 - `search_social` across TikTok, Reddit or TikTok Shop.
 - `search_ad_library` for what a competitor advertises on Meta, TikTok or LinkedIn, and who advertises
   on Google. On Meta (`facebook`) set `country` to the market in question; the most shown ads come
-  first, but Meta publishes no impression counts for ordinary ads, so report the order, not a number.
+  first, but Meta publishes no impression counts for ordinary ads, so report the order and how many
+  days each ad has run, not a number. Each Meta ad is a short entry; `open_ad_library_ad` opens one in
+  full — whole text, every picture, video and variant, and with `transcript` what its video says.
 
 ## A page or a store
 

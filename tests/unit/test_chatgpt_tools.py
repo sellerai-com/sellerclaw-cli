@@ -86,7 +86,7 @@ def test_the_surface_has_one_tool_per_action_and_the_cards() -> None:
         t.name for t in tools if "model" in ((t.meta or {}).get("ui") or {}).get("visibility", ["model"])
     }
 
-    assert len(ACTIONS) == 128
+    assert len(ACTIONS) == 129
     assert visible == {a.name for a in ACTIONS} | CARD_TOOLS
     assert asyncio.run(server.list_prompts()) == []
 

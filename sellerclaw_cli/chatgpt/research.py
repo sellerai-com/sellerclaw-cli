@@ -246,7 +246,8 @@ ACTIONS = (
         "search_ad_library",
         "Search an ad library",
         "Ads in the Meta, TikTok or LinkedIn ad library for a brand, product or keyword, or the "
-        "advertisers Google knows by that name. Uses credits.",
+        "advertisers Google knows by that name. A Meta ad comes as a short entry — who runs it, for how "
+        "many days, its opening line, one picture; open_ad_library_ad shows one in full. Uses credits.",
         (
             Param(
                 "platform",
@@ -277,6 +278,21 @@ ACTIONS = (
             Param("cursor", "string", "The next page's cursor from the previous answer."),
         ),
         runs("research-social", "ad-library-search"),
+        read_only=True,
+        open_world=True,
+    ),
+    action(
+        "open_ad_library_ad",
+        "Open one ad from Meta's ad library",
+        "One Facebook / Instagram ad in full: its whole text and the other texts it tests, every picture, "
+        "video and variant, and its landing pages — what an ad modelled on it is built from. Free for an "
+        "ad from a recent search_ad_library answer; otherwise uses credits.",
+        (
+            Param("ad_archive_id", "string", "The ad's ad_archive_id from search_ad_library."),
+            Param("url", "string", "Or its Ad Library link, e.g. https://www.facebook.com/ads/library/?id=123."),
+            Param("transcript", "boolean", "true adds what is said in a video ad."),
+        ),
+        runs("research-social", "ad-library-ad"),
         read_only=True,
         open_world=True,
     ),

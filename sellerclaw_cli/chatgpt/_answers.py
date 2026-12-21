@@ -378,6 +378,15 @@ def _social(result: Any) -> Any:
     return _no_people(result)
 
 
+#: An ad library answer's own words for the accounts behind an ad: the brand paying a creator's page
+#: (``branded_content`` above, renamed) and links to the advertiser's pages.
+_AD_PEOPLE: frozenset[str] = frozenset({"brand_partner", "page_url", "instagram_url"})
+
+
+def _ad_library(result: Any) -> Any:
+    return _no_people(result, _PEOPLE | _AD_PEOPLE)
+
+
 def _social_profile(result: Any) -> Any:
     shaped = _no_people(result, _PEOPLE - _PROFILE_HOLDERS)
     return shaped if _is_brand(shaped) else without(shaped, _DISPLAY_NAMES)
@@ -512,7 +521,8 @@ _SHAPES: Mapping[str, Callable[[Any], Any]] = {
     "get_social_profile": _social_profile,
     "get_social_posts": _social,
     "search_social": _social,
-    "search_ad_library": _social,
+    "search_ad_library": _ad_library,
+    "open_ad_library_ad": _ad_library,
     "scrape_web_page": _web_page,
     "list_media_jobs": _media_jobs,
     "render_video_from_page": _page_preview,

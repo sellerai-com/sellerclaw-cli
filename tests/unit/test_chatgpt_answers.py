@@ -495,6 +495,40 @@ def test_social_posts_keep_content_and_engagement_without_the_people() -> None:
     }
 
 
+@pytest.mark.parametrize("tool", ["search_ad_library", "open_ad_library_ad"])
+def test_a_meta_ad_in_our_own_words_keeps_the_creative_not_the_accounts_behind_it(tool: str) -> None:
+    """Our list and single-ad answers rename Meta's fields; the people behind an ad stay out under the new names."""
+    ad = {
+        "ad_archive_id": "1468269235395688",
+        "url": "https://www.facebook.com/ads/library?id=1468269235395688",
+        "page_name": "Bean the Toy Poodle",
+        "page_id": "102359432413790",
+        "page_url": "https://www.facebook.com/beanthepoodle/",
+        "instagram_url": "https://www.instagram.com/beanthepoodle/",
+        "page_likes": 870,
+        "brand_partner": {"page_name": "Muddy Mat", "page_id": "104376421493890", "page_url": "https://fb/muddy"},
+        "days_running": 154,
+        "text": "Call me on +1 415 555 0134 — the bed my dog actually sleeps in",
+        "image_urls": ["https://scontent.example/ad.jpg"],
+    }
+
+    assert shape_answer(tool, {"provider": "sociavault", "cost_usd": "0", "response": {"ads": [ad]}}) == {
+        "response": {
+            "ads": [
+                {
+                    "ad_archive_id": "1468269235395688",
+                    "url": "https://www.facebook.com/ads/library?id=1468269235395688",
+                    "page_name": "Bean the Toy Poodle",
+                    "page_likes": 870,
+                    "days_running": 154,
+                    "text": "Call me on [hidden] — the bed my dog actually sleeps in",
+                    "image_urls": ["https://scontent.example/ad.jpg"],
+                }
+            ]
+        }
+    }
+
+
 def test_ad_library_keeps_the_creative_and_the_brand_not_who_paid() -> None:
     result = {
         "provider": "sociavault",
