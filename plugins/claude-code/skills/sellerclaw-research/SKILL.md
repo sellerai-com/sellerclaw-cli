@@ -51,8 +51,12 @@ sellerclaw_read(group="research-social", command="tiktok-profile-videos",
   body={"handle": "rivalbrand", "sort_by": "popular"})
 
 # Ads others run on Facebook and Instagram for a product, most shown first. Without a country: the whole world.
+# Each ad is a short entry: who runs it, for how many days, its opening line, one picture.
 sellerclaw_read(group="research-social", command="ad-library-search",
   body={"platform": "facebook", "query": "dog water bottle", "country": "US", "media_type": "video"})
+# One of them in full — whole text, every picture, video and variant; transcript: what its video says
+sellerclaw_read(group="research-social", command="ad-library-ad",
+  body={"ad_archive_id": "<ad_archive_id from the list>", "transcript": true})
 
 # One specific page, read as text — for pages no command above covers
 sellerclaw_read(group="web", command="scrape", flags={"url": "https://rival.example.com/product/123"})

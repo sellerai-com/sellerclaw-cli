@@ -107,6 +107,7 @@ def test_social_profile_commands_post_body_to_their_endpoint(
                 "start_date": "2026-11-01",
                 "end_date": "2026-11-30",
                 "cursor": "page-2",
+                "full": True,
             },
             id="facebook",
         ),
@@ -142,6 +143,49 @@ def test_ad_library_company_ads_rejects_tiktok_locally(
 
     assert result.exit_code != 0
     assert route.call_count == 0, "TikTok has no ads-by-company view — the call must not leave the CLI"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        pytest.param({"ad_archive_id": "1468269235395688", "transcript": True}, id="by-id-with-what-it-says"),
+        pytest.param(
+            {"platform": "facebook", "url": "https://www.facebook.com/ads/library/?id=1468269235395688", "full": True},
+            id="by-link-whole-record",
+        ),
+    ],
+)
+@respx.mock
+def test_ad_library_ad_opens_one_ad(
+    env_pointing_at_fake_api: None,  # noqa: ARG001
+    fake_api_url: str,
+    body: dict[str, object],
+) -> None:
+    route = respx.post(f"{fake_api_url}/agent/research/social/ad-library-ad").mock(
+        return_value=httpx.Response(200, json={"provider": "sociavault", "response": {}})
+    )
+
+    result = runner.invoke(app, ["research-social", "ad-library-ad", "-b", json.dumps(body)])
+
+    assert result.exit_code == 0, result.stderr
+    assert json.loads(route.calls.last.request.content) == body
+
+
+@respx.mock
+def test_ad_library_ad_refuses_another_library_locally(
+    env_pointing_at_fake_api: None,  # noqa: ARG001
+    fake_api_url: str,
+) -> None:
+    route = respx.post(f"{fake_api_url}/agent/research/social/ad-library-ad").mock(
+        return_value=httpx.Response(200, json={})
+    )
+
+    result = runner.invoke(
+        app, ["research-social", "ad-library-ad", "-b", json.dumps({"platform": "tiktok", "ad_archive_id": "1"})]
+    )
+
+    assert result.exit_code != 0
+    assert route.call_count == 0
 
 
 @respx.mock

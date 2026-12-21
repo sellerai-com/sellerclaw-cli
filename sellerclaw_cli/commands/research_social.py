@@ -14,6 +14,12 @@ _FACEBOOK_MEDIA_TYPE = (
     "Facebook: video, image (no text on it), meme (image with text), image_and_meme (any image), none or all (default)."
 )
 
+_FACEBOOK_FULL = (
+    "Facebook: true returns Meta's whole answer — every field and each ad's full text, often 500,000+ "
+    "characters a page. By default each ad is a short entry to choose from: advertiser, how long it runs, "
+    "title, opening line, button, landing page and one picture; ad-library-ad opens one ad in full."
+)
+
 # Each op is a POST to a concrete path matching the command name, backed by its own request model.
 SPECS = (
     Cmd(
@@ -63,6 +69,7 @@ SPECS = (
             body_field("end_date", help="Facebook, LinkedIn: YYYY-MM-DD."),
             body_field("cursor", help="Facebook, TikTok, LinkedIn: pagination cursor from the previous response."),
             body_field("limit", type=int, help="TikTok: results per page, max 50."),
+            body_field("full", type=bool, help=_FACEBOOK_FULL),
         ),
     ),
     Cmd(
@@ -95,6 +102,29 @@ SPECS = (
             body_field("media_type", help=_FACEBOOK_MEDIA_TYPE),
             body_field("language", help="Language filter (Facebook)."),
             body_field("trim", type=bool, help="Trim the response payload."),
+            body_field("full", type=bool, help=_FACEBOOK_FULL),
+        ),
+    ),
+    Cmd(
+        "ad-library-ad",
+        "POST",
+        "/agent/research/social/ad-library-ad",
+        summary=(
+            "One Facebook / Instagram ad in full: its whole text and every text it tests, every picture, video "
+            "and variant, its landing pages and advertiser. Free for an ad from a recent ad-library list."
+        ),
+        body=(
+            body_field("platform", choices=("facebook",), help="Only facebook (Meta) so far; the default."),
+            body_field(
+                "ad_archive_id", help="The ad's ad_archive_id from ad-library-search or ad-library-company-ads."
+            ),
+            body_field("url", help="Or its Ad Library link, e.g. https://www.facebook.com/ads/library/?id=123."),
+            body_field(
+                "transcript",
+                type=bool,
+                help="true adds what is said in a video ad (paid only when the clip has a transcript).",
+            ),
+            body_field("full", type=bool, help="true returns Meta's whole record of the ad instead."),
         ),
     ),
     Cmd(
