@@ -399,8 +399,10 @@ SPECS = (
             "to change one of them — the product id survives, and with it every listing built from "
             "it and every order line pointing back at it. Top-level fields apply to all variations "
             "(what a single-variation product wants); `variations` targets them one by one. Stock "
-            "and purchase price are refused on a product sourced from an integrated supplier (CJ): "
-            "the supplier states both and the periodic check overwrites them."
+            "is refused on a product sourced from an integrated supplier (CJ Dropshipping, "
+            "AliExpress, Supliful): the supplier states it and the periodic check overwrites it. "
+            "So is the purchase price, except at a supplier that states none (Supliful): there the "
+            "owner's figure is the cost and is kept."
         ),
         body=(
             body_field(
