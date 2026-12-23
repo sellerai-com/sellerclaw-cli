@@ -154,8 +154,9 @@ sellerclaw_write(group="sellercart-delivery", command="set-supplier-options",
 
 An order is split into parcels by who sends them, and the buyer picks an option for each:
 
-- **CJ, AliExpress and Amazon** goods go only with the supplier, at its price: CJ's and AliExpress's
-  cheapest ("Standard") and fastest ("Express", when really faster), Amazon's own speeds. How CJ's and
+- **CJ, AliExpress, Supliful and Amazon** goods go only with the supplier, at its price: CJ's and
+  AliExpress's cheapest ("Standard") and fastest ("Express", when really faster), Supliful's one
+  service ("Standard"), Amazon's own speeds. How CJ's and
   AliExpress's options read is the owner's to choose with `set-supplier-options`: Express off
   (`express: false`), their own names (`standard_name` / `express_name`, translated by the server,
   `null` back to the built-in one), and the delivery time buyers read — `days`: `supplier` (the

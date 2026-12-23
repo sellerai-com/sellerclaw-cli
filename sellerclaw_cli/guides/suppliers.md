@@ -3,7 +3,7 @@
 Finding supplier products, checking stock and shipping, and placing dropship orders via
 `sellerclaw_read` and `sellerclaw_write`. Run the examples directly; reach for `sellerclaw_describe` only for a command not
 shown here, or when a call errors on a field. Every command takes the **provider slug** (`cj`,
-`aliexpress`, …) as its first positional. With several suppliers connected, search each and pick by
+`aliexpress`, `supliful`, …) as its first positional. With several suppliers connected, search each and pick by
 price with shipping to the buyer's country, then by delivery time.
 
 ## Find the product
@@ -118,6 +118,16 @@ it has no wallet — an order is paid by AliExpress auto-pay (PayPal, switched o
 owner on aliexpress.com from the returned `pay_url`; and one purchase holds goods of one AliExpress
 store only. Its access lasts 60 days — after that the owner reconnects it on the Integrations page.
 
+Supliful (`supliful`) makes supplements, skincare and coffee under the owner's own brand and ships
+from the US. Its search returns the owner's own products (`orderable: true`, UUID ids — one variant
+whose id is the product id) and base products of Supliful's public catalogue (`orderable: false`):
+a base product is something the owner creates under their brand in the Supliful app and publishes to
+their SellerClaw connection first — it cannot be imported or bought as it is. Supliful publishes no
+cost: after importing, ask the owner what Supliful charges them and set it with `catalog set-prices`.
+An order is charged to the card in their Supliful account as it is placed — no wallet, no
+`pay-order` — needs the buyer's email (taken from the SellerClaw order), and can be cancelled for
+about two hours.
+
 Calling a purchase back — the owner cancelled, or shipped it themselves:
 
 ```text
@@ -130,7 +140,7 @@ sellerclaw_write(group="suppliers", command="cancel-order",
 
 A supplier with no integration (its rows in `list-accounts` have `"platform": "offline"`) leaves
 "where do the goods ship from?" to us, so it can have warehouses — each catalog product of it ships
-from one. CJ, AliExpress and Amazon have none: they choose the origin themselves.
+from one. CJ, AliExpress, Supliful and Amazon have none: they choose the origin themselves.
 
 ```text
 sellerclaw_read(group="suppliers", command="list-warehouses", positionals={"supplier_id": SUPPLIER_ID})
