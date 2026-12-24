@@ -941,6 +941,37 @@ def test_one_order_card_prints_the_address_but_not_the_phone_or_email() -> None:
             },
             id="listings-keep-what-amazon-holds",
         ),
+        pytest.param(
+            "sellerclaw_ads",
+            {
+                "overview": {
+                    "window_days": 90,
+                    "accounts": [
+                        {
+                            "account": {"id": "a1", "display_name": "Acme on Amazon", "status": "active"},
+                            "figures_updating": False,
+                            "figures_gaps": [
+                                {"product": "Sponsored Brands", "date_from": "2026-10-26", "reason": "not_kept"}
+                            ],
+                        }
+                    ],
+                }
+            },
+            {
+                "overview": {
+                    "window_days": 90,
+                    "accounts": [
+                        {
+                            "account": {"display_name": "Acme on Amazon", "status": "active"},
+                            "figures_gaps": [
+                                {"product": "Sponsored Brands", "date_from": "2026-10-26", "reason": "not_kept"}
+                            ],
+                        }
+                    ],
+                }
+            },
+            id="ads-name-the-days-a-total-lacks",
+        ),
     ],
 )
 def test_cards_hand_chatgpt_what_they_draw(tool: str, payload: dict[str, Any], expected: dict[str, Any]) -> None:

@@ -2148,6 +2148,61 @@ def test_ad_totals_are_told_per_currency_and_never_added_together() -> None:
     )
 
 
+@pytest.mark.parametrize(
+    ("account", "expected"),
+    [
+        pytest.param(
+            {"figures_gaps": [{"product": "Sponsored Brands", "date_from": "2026-10-26", "reason": "not_kept"}]},
+            "Not the whole period: figures start on 2026-10-26 (Acme on Amazon, Sponsored Brands).",
+            id="one-kind-of-ads",
+        ),
+        pytest.param(
+            {"figures_gaps": [{"product": None, "date_from": "2026-11-11", "reason": "before_connection"}]},
+            "Not the whole period: figures start on 2026-11-11 (Acme on Amazon).",
+            id="the-whole-account",
+        ),
+        pytest.param(
+            {"figures_gaps": [{"product": None, "date_from": "2026-11-11", "reason": "missing"}]},
+            "Too small: some figures from before 2026-11-11 are missing (Acme on Amazon).",
+            id="a-hole",
+        ),
+        pytest.param({"figures_gaps": []}, None, id="the-whole-period"),
+        # An older server does not say.
+        pytest.param({}, None, id="not-told"),
+        pytest.param(
+            {
+                "metrics_window_days": 30,
+                "figures_gaps": [{"product": None, "date_from": "2026-11-11", "reason": "missing"}],
+            },
+            None,
+            id="not-in-the-total",
+        ),
+    ],
+)
+def test_an_ad_total_over_part_of_the_period_does_not_pass_for_the_whole(
+    account: dict[str, Any], expected: str | None
+) -> None:
+    metrics = {"spend": 310.0, "conversion_value": 0}
+    summary = mcp_apps._summarize_ads(
+        {
+            "overview": {
+                "window_days": 90,
+                "totals": [{"currency": "USD", "metrics": metrics}],
+                "accounts": [
+                    {"account": {"display_name": "Acme on Amazon", "status": "active"}, "metrics": metrics, **account}
+                ],
+            },
+            "campaigns": {"items": []},
+        }
+    )
+
+    told = summary.partition("Spent 310.00 USD.")[2].strip()
+    if expected is None:
+        assert "figures" not in told.split("If this client")[0]
+    else:
+        assert told.startswith(expected)
+
+
 def test_an_account_without_ad_accounts_is_told_so() -> None:
     summary = mcp_apps._summarize_ads({"overview": {"accounts": []}, "campaigns": {"items": []}})
 

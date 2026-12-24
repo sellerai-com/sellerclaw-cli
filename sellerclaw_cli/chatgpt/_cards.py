@@ -162,7 +162,10 @@ _ADS = _fields(
         "window_days",
         totals=_fields("currency", metrics=_AD_METRICS),
         accounts=_fields(
-            "metrics", "metrics_window_days", "campaigns_total", account=_fields("display_name", "status")
+            "metrics", "metrics_window_days", "campaigns_total",
+            account=_fields("display_name", "status"),
+            # The days a total does not hold: without them a part of the period passes for the whole.
+            figures_gaps=_fields("product", "date_from", "reason"),
         ),
     ),
     campaigns=_fields(

@@ -882,6 +882,27 @@ def _summarize_products(payload: dict[str, Any]) -> str:
     return " ".join(lines)
 
 
+def _days_missing_from_ads(accounts: list[dict[str, Any]]) -> list[str]:
+    """A total that starts in the middle of the period, said so: it reads like the whole and is smaller."""
+    said: list[str] = []
+    for row in accounts:
+        account = row.get("account") or {}
+        name = account.get("display_name")
+        if not name or not row.get("metrics") or row.get("metrics_window_days"):
+            continue  # not in the totals, so nothing is missing from them
+        for gap in row.get("figures_gaps") or []:
+            since = gap.get("date_from")
+            if not since:
+                continue
+            whose = f"{name}, {gap['product']}" if gap.get("product") else name
+            said.append(
+                f"Too small: some figures from before {since} are missing ({whose})."
+                if gap.get("reason") == "missing"
+                else f"Not the whole period: figures start on {since} ({whose})."
+            )
+    return said
+
+
 def _summarize_ads(payload: dict[str, Any]) -> str:
     overview = payload.get("overview") or {}
     accounts = overview.get("accounts") or []
@@ -907,6 +928,7 @@ def _summarize_ads(payload: dict[str, Any]) -> str:
             if sales
             else f"Spent {spend}."
         )
+    lines.extend(_days_missing_from_ads(accounts))
     running = sum(
         1 for campaign in (payload.get("campaigns") or {}).get("items") or []
         if campaign.get("status") == "enabled"
