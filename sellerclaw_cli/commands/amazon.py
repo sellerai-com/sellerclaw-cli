@@ -16,7 +16,10 @@ SPECS = (
         "/agent/amazon/stores/{store_id}/request",
         summary=(
             "Raw Amazon SP-API passthrough. Pins to the seller's region endpoint; "
-            "path like /orders/v0/orders or /listings/2021-08-01/items/{sellerId}/{sku}."
+            "path like /orders/v0/orders or /listings/2021-08-01/items/{sellerId}/{sku}. A write to a "
+            "listing item needs marketplaceIds naming the store's own marketplace, and an item that is "
+            "on an Amazon page already: a new page is created only through `amazon-listings`, on the "
+            "owner's yes."
         ),
         body=(
             body_field(

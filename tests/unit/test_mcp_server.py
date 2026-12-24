@@ -660,6 +660,7 @@ _POST_READS = frozenset(
         ("amazon-ads", "recommendations"),
         ("amazon-ads", "request"),
         ("amazon-finances", "estimate-fees"),
+        ("amazon-listings", "check-new-pages"),
         ("amazon-listings", "find-asin"),
         ("attributes", "schema"),
         ("attributes", "values"),

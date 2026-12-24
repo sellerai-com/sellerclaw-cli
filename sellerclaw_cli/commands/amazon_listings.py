@@ -101,7 +101,9 @@ SPECS = (
             "Find the Amazon catalog item (ASIN) to sell on — the first step of publishing. "
             "Search by barcode for an exact match, or by keywords for candidates. Keyword hits are "
             "candidates only: confirm the right one before drafting, because offering on the wrong "
-            "catalog item can get the seller suspended."
+            "catalog item can get the seller suspended. No page of this product: draft a new one "
+            "('draft' with 'new_pages'). A page of the same product the seller may not sell on is "
+            "opened by Amazon's approval, not by a second page."
         ),
         body=(
             body_field("keywords", help="Product name or search text, e.g. 'wireless earbuds ANC'."),
@@ -125,11 +127,14 @@ SPECS = (
         job_poll_path="/agent/stores/{store_id}/bulk-listing-jobs/{job_id}",
         timeout=LONG_TIMEOUT_SECONDS,
         summary=(
-            "Create local DRAFT offers from catalog products before publishing. Amazon sells on "
-            "shared catalog items, so every variation must name the ASIN it will be offered on "
-            "(use 'find-asin' first) — each variation needs its OWN ASIN, and an ASIN the store "
-            "already sells is rejected. The catalog item owns the title, images and description; "
-            "the offer only carries price, quantity and condition."
+            "Create local DRAFTS from catalog products before publishing. Each product is one of two "
+            "things. An offer on a page Amazon has: every variation names its OWN ASIN in 'asins' "
+            "(use 'find-asin' first), the page owns the title, images and description, and an ASIN "
+            "the store already sells is rejected. Or a new page Amazon does not have: name the "
+            "product in 'new_pages', where {} is enough to start, and a product with variations gets "
+            "one page for all of them. The job's answer says what each new page still lacks "
+            "('new_page.needed') and what to do next ('new_page.next_step'). Nothing is sent to "
+            "Amazon here."
         ),
         body=(
             body_field(
@@ -149,8 +154,99 @@ SPECS = (
                 help="Catalog titles of the chosen ASINs, keyed by SKU — kept as proof of what was matched.",
             ),
             body_field(
+                "new_pages",
+                type=dict,
+                help="Products Amazon has no page for, by catalog product id: {product_id: {product_type?, "
+                "title?, description?, brand?, barcode?, barcode_exempt?, facts?, variation_theme?, "
+                "variations?}}. {} is enough to start; the rest is taken from the catalog or named as "
+                "missing. 'brand' and 'barcode' come from the owner, never from the supplier. 'variations' "
+                "is keyed by catalog SKU: {barcode?, facts?, photo?}.",
+                example={"<product uuid>": {}},
+            ),
+            body_field(
+                "sell_prices",
+                type=dict,
+                help="Prices by catalog SKU, instead of the store's markup.",
+            ),
+            body_field(
                 "condition_type",
                 help="Condition of the goods, e.g. new_new (default), used_good, refurbished_refurbished.",
+            ),
+        ),
+    ),
+    Cmd(
+        "list-product-types",
+        "GET",
+        "/agent/amazon/stores/{store_id}/product-types",
+        summary=(
+            "Product types Amazon suggests for a title, best first. Needed only when the draft of a "
+            "new page took none or the wrong one: a draft takes the first suggestion by itself."
+        ),
+        flags=(
+            flag("title", required=True, help="The product in plain words, e.g. 'dog puzzle feeder'."),
+        ),
+    ),
+    Cmd(
+        "get-product-type",
+        "GET",
+        "/agent/amazon/stores/{store_id}/product-types/{name}",
+        summary=(
+            "What a new page of one product type has to say: the required facts with the values Amazon "
+            "takes, the optional ones by name, and what its variations may differ by. 'field' in the "
+            "answer is the key a fact is sent under in 'facts'; 'owner_only' ones are asked of the owner."
+        ),
+        flags=(
+            flag(
+                "field",
+                repeatable=True,
+                help="Describe this field in full, with every value Amazon takes.",
+            ),
+        ),
+    ),
+    Cmd(
+        "check-new-pages",
+        "POST",
+        "/agent/amazon/stores/{store_id}/new-pages/check",
+        timeout=LONG_TIMEOUT_SECONDS,
+        summary=(
+            "Have Amazon check drafts of new pages. Creates nothing on Amazon. Answers one page per "
+            "listing: its 'stage', what is 'needed', what Amazon refused ('refusals') and 'next_step'. "
+            "Run it again after every change to the page."
+        ),
+        body=(
+            body_field(
+                "listing_ids",
+                repeatable=True,
+                required=True,
+                help="The listings' own ids. Up to 60 variations between them in one call.",
+            ),
+        ),
+        read_only=True,
+    ),
+    Cmd(
+        "publish-new-pages",
+        "POST",
+        "/agent/amazon/stores/{store_id}/new-pages/publish",
+        summary=(
+            "Ask the owner to have new pages created on Amazon. Always waits for the owner's own yes, "
+            "whatever their approval setting: a page's brand and barcode cannot be changed once it "
+            "exists. After the yes the pages are sent by themselves; do not publish them again. Amazon "
+            "must have accepted 'check-new-pages' on each page as it is now, and a page edited after "
+            "the ask needs a new one. Show the owner what the answer lists in 'pages', brand and "
+            "barcode first."
+        ),
+        body=(
+            body_field(
+                "listing_ids",
+                repeatable=True,
+                required=True,
+                help="The listings' own ids: up to 20 pages with up to 60 variations between them.",
+            ),
+            body_field(
+                "variation_ids",
+                repeatable=True,
+                help="Only these variations of the listings above, to go ahead without the ones that are "
+                "not ready. The others can be asked about later and join the same page.",
             ),
         ),
     ),
@@ -160,7 +256,8 @@ SPECS = (
         "/agent/amazon/stores/{store_id}/listings/publish",
         timeout=LONG_TIMEOUT_SECONDS,
         summary=(
-            "Publish DRAFT offers to Amazon "
+            "Publish DRAFT offers on pages Amazon already has. A new page first goes through "
+            "'publish-new-pages'; once the owner has agreed to it, this sends it again "
             '(body: {"listing_ids": ["<uuid>", ...]}). Async: Amazon only *accepts* the submission, '
             "so rows stay draft (publish_state 'submitted') until the offer actually goes live — "
             "poll publish-status for the result. A row the seller is not allowed to list fails on "
@@ -181,7 +278,7 @@ SPECS = (
         "/agent/amazon/stores/{store_id}/listings/{listing_id}/publish-status",
         summary=(
             "Check where an offer got to: publish_state is submitted (still settling), done (live — "
-            "check 'suppressed', which means Amazon accepted it but shoppers cannot buy it), error "
+            "read 'sale_blockers', what keeps shoppers from buying it, such as zero_stock), error "
             "(see 'issues', and 'restrictions' for the Seller Central approval link), or timeout."
         ),
     ),
@@ -213,22 +310,39 @@ SPECS = (
         "PATCH",
         "/agent/amazon/stores/{store_id}/listings/{variation_id}",
         summary=(
-            "Change the price or quantity of one Amazon offer, named by its own id (a 'variation_id' "
-            "from list/search; a single-offer listing's 'listing_id' works too) "
-            '(body: {"sell_price"?: 19.99, "quantity"?: 5}). Pushed to Amazon immediately when the '
-            "offer is live. The ASIN cannot be changed — withdraw and draft again instead."
+            "Change one Amazon offer or draft. Price and quantity: named by the offer's own id (a "
+            "'variation_id' from list/search; a single-offer listing's 'listing_id' works too), pushed "
+            "to Amazon immediately when the offer is live. The draft of a new page: 'new_page' with the "
+            "listing's own id in place of 'variation_id' changes it for every variation, with a "
+            "variation's id for that one alone; the answer says what the page still lacks. A draft can also move between the two "
+            "kinds: 'asin' puts it on a page Amazon has, and 'new_page' with a 'product_type' makes it "
+            "a new page. A live offer's ASIN cannot be changed: withdraw and draft again."
         ),
         body=(
             body_field("sell_price", type=float, help="New price for this offer."),
             body_field("quantity", type=int, help="New merchant-fulfilled stock quantity."),
+            body_field("asin", help="Drafts only: the existing Amazon page to sell this product on."),
+            body_field("asin_title", help="The title that page has in the Amazon catalog, for the record."),
+            body_field(
+                "new_page",
+                type=dict,
+                help="What to change on the draft of a new page; what is left out stays: {product_type?, "
+                "title?, description?, brand?, barcode?, barcode_exempt?, condition_type?, images?, facts?, "
+                "variation_theme?, variations?}. 'facts' are added by Amazon's field name, null takes one "
+                "off. 'images' is every photo in order, the main one first. 'variations' is keyed by "
+                "variation_id: {barcode?, facts?, photo?}; a variation's own 'photo' is its main one and "
+                "goes before the 'images'.",
+                example={"brand": "<as the owner states it>", "facts": {"color": "Green"}},
+            ),
         ),
     ),
 )
 
 app = build_group(
     NAME,
-    "Amazon listings: read offers (mirror, --live on search), sync price/stock, and publish an "
-    "offer onto an existing Amazon catalog item (find-asin → draft → publish).",
+    "Amazon listings: read offers (mirror, --live on search), sync price/stock, publish an offer on a "
+    "page Amazon has (find-asin → draft → publish), or create a page it does not have (draft with "
+    "new_pages → check-new-pages → publish-new-pages, on the owner's yes).",
     SPECS,
 )
 

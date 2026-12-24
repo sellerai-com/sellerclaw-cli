@@ -383,8 +383,9 @@ SPECS = (
             "their own within minutes (Walmart at most hourly; TikTok Shop with the next publish). "
             "A field a channel's publish cannot carry is refused with the "
             "reason — item specifics ('attributes') go to eBay, Etsy, TikTok Shop, Walmart and "
-            "SellerCart; videos go to Shopify, Wix, SellerCart and eBay; Amazon takes price/stock "
-            "only (its copy and photos belong to the ASIN card). The seller's own "
+            "SellerCart; videos go to Shopify, Wix, SellerCart and eBay; an Amazon offer takes price/stock "
+            "only (its copy and photos belong to the ASIN card), and the draft of a new Amazon page is "
+            "changed with `amazon-listings update`. The seller's own "
             "SellerCart shop is the exception to the debt: that row *is* the shop, so the edit is "
             "on the page as soon as this returns and there is no publish to wait for — never tell "
             "the owner a shop change is queued. One failing item does not sink the rest. To change "
@@ -522,7 +523,8 @@ SPECS = (
                     "taxonomy_id, "
                     "shipping_profile_id, return_policy_id, who_made, when_made, is_supply; "
                     "Walmart: the item spec and sell_prices; TikTok: category_id; Amazon: asins, "
-                    "condition_type. A "
+                    "asin_titles, condition_type, sell_prices, new_pages (a page Amazon does not have "
+                    "yet, see `amazon-listings draft`). A "
                     "field another marketplace uses is refused by name."
                 ),
                 example={"api_kind": "trading"},

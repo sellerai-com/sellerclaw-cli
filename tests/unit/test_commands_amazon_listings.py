@@ -217,3 +217,84 @@ def test_withdraw_removes_the_offer(
 
     assert result.exit_code == 0, result.stderr
     assert json.loads(route.calls.last.request.content) == body
+
+
+@respx.mock
+def test_draft_takes_a_page_amazon_does_not_have(
+    env_pointing_at_fake_api: None,  # noqa: ARG001
+    fake_api_url: str,
+) -> None:
+    route = respx.post(f"{fake_api_url}/agent/amazon/stores/{STORE_ID}/listings/draft").mock(
+        return_value=httpx.Response(202, json={"id": "job"})
+    )
+    body = {"product_ids": [PRODUCT_ID], "new_pages": {PRODUCT_ID: {}}, "sell_prices": {"SKU-1": 38.0}}
+
+    result = runner.invoke(app, ["amazon-listings", "draft", STORE_ID, "-b", json.dumps(body)])
+
+    assert result.exit_code == 0, result.stderr
+    assert json.loads(route.calls.last.request.content) == body
+
+
+@respx.mock
+def test_update_changes_the_draft_of_a_new_page(
+    env_pointing_at_fake_api: None,  # noqa: ARG001
+    fake_api_url: str,
+) -> None:
+    route = respx.patch(f"{fake_api_url}/agent/amazon/stores/{STORE_ID}/listings/{LISTING_ID}").mock(
+        return_value=httpx.Response(200, json={"new_page": {"stage": "missing"}})
+    )
+    body = {"new_page": {"brand": "Pawpilot", "facts": {"color": "Green"}}}
+
+    result = runner.invoke(app, ["amazon-listings", "update", STORE_ID, LISTING_ID, "-b", json.dumps(body)])
+
+    assert result.exit_code == 0, result.stderr
+    assert json.loads(route.calls.last.request.content) == body
+
+
+@respx.mock
+def test_product_types_are_looked_up_by_title_and_read_by_name(
+    env_pointing_at_fake_api: None,  # noqa: ARG001
+    fake_api_url: str,
+) -> None:
+    root = f"{fake_api_url}/agent/amazon/stores/{STORE_ID}/product-types"
+    suggested = respx.get(root).mock(return_value=httpx.Response(200, json={"items": []}))
+    described = respx.get(f"{root}/PET_FEEDER").mock(return_value=httpx.Response(200, json={}))
+
+    first = runner.invoke(
+        app, ["amazon-listings", "list-product-types", STORE_ID, "--title", "dog puzzle feeder"]
+    )
+    second = runner.invoke(
+        app,
+        ["amazon-listings", "get-product-type", STORE_ID, "PET_FEEDER", "--field", "color", "--field", "size"],
+    )
+
+    assert first.exit_code == 0, first.stderr
+    assert second.exit_code == 0, second.stderr
+    assert suggested.calls.last.request.url.params["title"] == "dog puzzle feeder"
+    assert described.calls.last.request.url.params.get_list("field") == ["color", "size"]
+
+
+@pytest.mark.parametrize(
+    ("command", "path", "body"),
+    [
+        ("check-new-pages", "check", {"listing_ids": [LISTING_ID]}),
+        ("publish-new-pages", "publish", {"listing_ids": [LISTING_ID]}),
+        ("publish-new-pages", "publish", {"listing_ids": [LISTING_ID], "variation_ids": [PRODUCT_ID]}),
+    ],
+)
+@respx.mock
+def test_new_pages_are_checked_and_then_asked_about(
+    env_pointing_at_fake_api: None,  # noqa: ARG001
+    fake_api_url: str,
+    command: str,
+    path: str,
+    body: dict[str, list[str]],
+) -> None:
+    route = respx.post(f"{fake_api_url}/agent/amazon/stores/{STORE_ID}/new-pages/{path}").mock(
+        return_value=httpx.Response(202, json={"pages": []})
+    )
+
+    result = runner.invoke(app, ["amazon-listings", command, STORE_ID, "-b", json.dumps(body)])
+
+    assert result.exit_code == 0, result.stderr
+    assert json.loads(route.calls.last.request.content) == body

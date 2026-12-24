@@ -98,8 +98,45 @@ sellerclaw_write(group="ebay-store", command="update-policy",
 
 ## Amazon
 
-Same shape under `amazon-listings` — read offers and sync price/stock (`store_id` is the path
-argument). `sellerclaw_describe` the exact command before the first call.
+A product is sold on Amazon in one of two ways. Look for its page first, by barcode or by name:
+
+```text
+sellerclaw_read(group="amazon-listings", command="find-asin", positionals={"store_id": STORE_ID},
+  body={"identifiers": ["012345678905"], "identifiers_type": "UPC"})
+```
+
+**Amazon has the page**: `draft` with `asins` (catalog SKU -> ASIN), then `publish`. The page owns the title
+and the photos; the offer carries price, stock and condition. A hit by name is a candidate: confirm it with
+the owner.
+
+**Amazon has the page but does not let this seller sell on it**: only Amazon's approval opens it. Give the
+owner the `approval_url` from the refusal. A second page for the same product breaks Amazon's rules.
+
+**Amazon has no page of this product**: create one.
+
+```text
+# 1. Draft it; {} is enough. The finished job says what each page lacks and what to do next.
+sellerclaw_write(group="amazon-listings", command="draft", positionals={"store_id": STORE_ID},
+  body={"product_ids": [PRODUCT_ID], "new_pages": {PRODUCT_ID: {}}})
+# 2. Fill it in. Brand and barcode are the owner's to state, never the supplier's.
+sellerclaw_write(group="amazon-listings", command="update",
+  positionals={"store_id": STORE_ID, "variation_id": LISTING_ID},
+  body={"new_page": {"brand": BRAND, "facts": {"color": "Green"}}})
+# 3. Have Amazon check it, after every change. Nothing is created.
+sellerclaw_read(group="amazon-listings", command="check-new-pages", positionals={"store_id": STORE_ID},
+  body={"listing_ids": [LISTING_ID]})
+# 4. Show the owner the page and ask for their yes. It is always theirs to give.
+sellerclaw_write(group="amazon-listings", command="publish-new-pages", positionals={"store_id": STORE_ID},
+  body={"listing_ids": [LISTING_ID]})
+```
+
+Every answer about a page carries `next_step`: follow it. Settle the brand before asking for barcodes, since
+Amazon may refuse the brand, and barcodes cost money. After the owner's yes the page is sent by itself, and
+Amazon takes up to 48 hours to open it. When `next_step` says to publish it again, use `publish`: the yes
+already given still holds.
+
+Prices and stock of offers already on Amazon: `listings set-price-stock`, or `amazon-listings sync-stock` by
+SKU.
 
 ## Etsy
 
