@@ -99,7 +99,9 @@ def _body_repr(cmd: Cmd) -> list[dict[str, object]]:
 
 
 def _body_example(cmd: Cmd) -> dict[str, object]:
-    """A minimal example object: required fields (or all, if none are required)."""
+    """The command's own example, else a minimal one: required fields (or all, if none are required)."""
+    if cmd.body_example is not None:
+        return dict(cmd.body_example)
     chosen = [f for f in cmd.body if f.required] or list(cmd.body)
     out: dict[str, object] = {}
     for f in chosen:

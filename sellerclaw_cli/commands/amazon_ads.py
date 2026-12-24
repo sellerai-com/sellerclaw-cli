@@ -321,12 +321,22 @@ SPECS = (
             f"/ archive, which carry the spend guards. {_ACCOUNT}"
         ),
         body=(
-            body_field("method", type=str, choices=("GET", "POST"), help="Default GET."),
-            body_field("path", type=str, required=True, help="Amazon Ads API path.", example="/sp/campaigns/budget/usage"),
+            body_field(
+                "method",
+                type=str,
+                choices=("GET", "POST"),
+                help="GET (default), or POST for paths ending in /list, /recommendations, /usage or /search.",
+            ),
+            body_field("path", type=str, required=True, help="Amazon Ads API path."),
             body_field("params", type=dict, help="Query parameters."),
             body_field("body", type=dict, help="JSON body of a read-only POST."),
             body_field("media_type", type=str, help="Amazon's vendor media type when the path needs one."),
         ),
+        body_example={
+            "method": "POST",
+            "path": "/sp/campaigns/budget/usage",
+            "body": {"campaignIds": ["<campaign_id>"]},
+        },
         read_only=True,
     ),
     Cmd(

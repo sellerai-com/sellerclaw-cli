@@ -297,6 +297,10 @@ class Cmd:
     body: tuple[BodyField, ...] = ()  # documented body schema (enables describe + local validation)
     body_strict: bool = True  # with a schema, reject unknown top-level keys (off → free extras allowed)
     body_freeform: bool = False  # takes a body but has no fixed schema (e.g. raw GraphQL) — no validation
+    # The whole body ``describe`` shows as its example, for a command whose required fields alone do
+    # not make a call that works — a raw request whose path answers to POST only. The example is what
+    # gets copied, so without this the copy fails. Unset, the example is built from ``body``.
+    body_example: Mapping[str, object] | None = None
     # A raw-GraphQL command: adds `-q/--query` (the document as plain text) and `--variables` (JSON)
     # so the caller never has to hand-wrap the query into a `{"query": "...\n..."}` JSON string and
     # double-escape it through the shell. `-b {"query":..., "variables":...}` still works as before.

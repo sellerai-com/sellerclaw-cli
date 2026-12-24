@@ -9,6 +9,7 @@ from typer.testing import CliRunner
 
 from sellerclaw_cli._command_group import REGISTRY
 from sellerclaw_cli.cli import app
+from sellerclaw_cli.mcp_server import describe_command
 
 pytestmark = pytest.mark.unit
 
@@ -133,6 +134,27 @@ def test_get_report_forwards_the_row_limit(
 def test_reads_and_writes_are_marked(name: str, read_only: bool) -> None:
     command = _command(name)
     assert command.read_only is read_only or (command.method == "GET" and read_only)
+
+
+@respx.mock
+def test_the_ready_example_of_a_raw_request_is_a_call_amazon_answers(
+    env_pointing_at_fake_api: None,  # noqa: ARG001
+    fake_api_url: str,
+) -> None:
+    """Budget usage answers to POST only: an example without the method was refused by Amazon."""
+    route = respx.post(f"{fake_api_url}/agent/ads/amazon/accounts/{ACCOUNT_ID}/request").mock(
+        return_value=httpx.Response(200, json={"status_code": 200, "body": {"success": [], "error": []}})
+    )
+    example = describe_command("amazon-ads", "request")["call_example"]["body"]
+
+    result = runner.invoke(app, ["amazon-ads", "request", ACCOUNT_ID, "-b", json.dumps(example)])
+
+    assert result.exit_code == 0, result.stderr
+    assert json.loads(route.calls.last.request.content) == {
+        "method": "POST",
+        "path": "/sp/campaigns/budget/usage",
+        "body": {"campaignIds": ["<campaign_id>"]},
+    }
 
 
 def test_every_account_command_names_the_account_first() -> None:
