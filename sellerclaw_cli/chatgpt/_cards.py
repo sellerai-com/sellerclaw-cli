@@ -226,7 +226,7 @@ _MEDIA_STUDIO = _fields(
             tiers=_fields("tier", "model"),
             models=_fields(
                 "id", "name", "platform_name", "kind", "unit", "price_credits", "clip_seconds",
-                "price_credits_per_clip", "notes", "tier", "sound", "is_default",
+                "price_credits_per_clip", "photo_price_credits", "notes", "tier", "sound", "is_default",
                 choice_prices=_fields("param", "choice", "price_credits"),
                 params=_fields(
                     "name", "label", "kind", "choices", "minimum", "maximum", "default", "help", "choice_labels"
