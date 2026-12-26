@@ -6,9 +6,11 @@ from sellerclaw_cli._command_group import Cmd, body_field, build_group, flag
 
 NAME = "media"
 
-#: A synchronous image is drawn inside the request: a slow model takes a minute, and the default
-#: budget would give up on a call that is still working (and still billed).
-_IMAGE_TIMEOUT_SECONDS = 120.0
+#: A synchronous image is drawn inside the request, and the server waits up to 5 minutes for the
+#: model: giving up sooner drops a picture that is still being drawn (and still billed).
+_IMAGE_TIMEOUT_SECONDS = 330.0
+#: Other work done inside the request: a voice, a storyboard, a dry run of an edit.
+_INLINE_TIMEOUT_SECONDS = 120.0
 #: ``job-status`` holds the answer up to 25 s server-side; leave room for the reply on top.
 _JOB_WAIT_TIMEOUT_SECONDS = 40.0
 
@@ -175,7 +177,7 @@ SPECS = (
             body_field("style", help=_STYLE_HELP),
             body_field("language", help=_LANGUAGE_HELP),
         ),
-        timeout=_IMAGE_TIMEOUT_SECONDS,
+        timeout=_INLINE_TIMEOUT_SECONDS,
     ),
     Cmd(
         "voice-over",
@@ -277,7 +279,7 @@ SPECS = (
             flag("url", required=True, help="The video: a Library file or a direct link to MP4/MOV/WEBM."),
             flag("frames", type=int, minimum=4, maximum=24, default=12, help="How many frames to show."),
         ),
-        timeout=_IMAGE_TIMEOUT_SECONDS,
+        timeout=_INLINE_TIMEOUT_SECONDS,
     ),
     Cmd(
         "edit-video",
@@ -369,7 +371,7 @@ SPECS = (
             ),
             body_field("chat_id", option="--chat-id", help=_CHAT_ID_HELP),
         ),
-        timeout=_IMAGE_TIMEOUT_SECONDS,
+        timeout=_INLINE_TIMEOUT_SECONDS,
     ),
     Cmd(
         "render-image",

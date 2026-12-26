@@ -245,10 +245,10 @@ def test_jobs_reads_the_named_jobs_in_the_order_given(env: str) -> None:
 @pytest.mark.parametrize(
     ("command", "budget"),
     [
-        # Drawn inside the request: a slow model takes a minute, and the default would cut off a
-        # call that is still working — and still billed.
-        pytest.param("generate-image", 120.0, id="image"),
-        pytest.param("edit-image", 120.0, id="edit"),
+        # Drawn inside the request: the server waits 5 minutes for a slow model, and a shorter wait
+        # would cut off a call that is still working — and still billed.
+        pytest.param("generate-image", 330.0, id="image"),
+        pytest.param("edit-image", 330.0, id="edit"),
         # A text voiced in pieces of 1000 characters, joined, inside the request.
         pytest.param("generate-speech", 120.0, id="speech"),
         # Held up to 25 s by the server, plus the answer itself.
