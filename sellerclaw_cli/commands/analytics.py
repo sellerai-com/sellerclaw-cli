@@ -83,6 +83,15 @@ MONEY_FLAGS = (
     ),
 )
 
+# The profit report has a rule of its own: the rate of each sale's day, not today's.
+PROFIT_CURRENCY = flag(
+    "currency",
+    help=(
+        "State everything in this currency (e.g. USD). Omit for the one with the biggest sales. Each "
+        "sale and cost is converted at the rate of its own day."
+    ),
+)
+
 # Reused in several summaries: the two things that make an answer honest.
 _SELECTION = (
     "Pass `all` instead of a store id to cover every active store, or repeat --store to pick "
@@ -109,16 +118,15 @@ SPECS = (
         "GET",
         "/agent/analytics/stores/{store_id}/metrics",
         summary=(
-            "Sales and profit for a window, computed inline: revenue, orders, AOV, trend vs the "
+            "Sales for a window, computed inline: revenue, orders, AOV, trend vs the "
             "previous equal window, gross profit and margin, ABC tiers by revenue and by profit, "
             "sales mix by category, top SKUs by revenue and by profit, sleeping (listed but unsold) "
-            "SKUs. The default money command — use it for 'how are sales', 'top sellers', 'what's "
-            "my margin'. Period: --period, or --week/--month for a completed week/month, or "
+            "SKUs. The default sales command — use it for 'how are sales', 'top sellers'. Period: --period, or --week/--month for a completed week/month, or "
             "--from/--to for an explicit range. "
-            f"{_SELECTION} {_ONE_CURRENCY} Profit is GROSS (cost of goods only); add --with-fees for profit after "
-            "the marketplace's cut. `cost_coverage_pct` is the share of revenue with a known cost — "
-            "cost exists only for supplier-sourced products, so frame a low value as 'profit on "
-            f"sourced products', not whole-store. {_COVERAGE}"
+            f"{_SELECTION} {_ONE_CURRENCY} `gross_profit` is before the marketplace's fees; for "
+            "net profit, fees or losing products use `profit`. `cost_coverage_pct` is the share of "
+            "revenue with a known cost: below 1 the profit is of a part of the sales — say so. "
+            f"{_COVERAGE}"
         ),
         flags=(
             *WINDOW_FLAGS,
@@ -137,13 +145,11 @@ SPECS = (
                 "with_fees",
                 type=bool,
                 help=(
-                    "Also read what the marketplace charged (eBay/Shopify/Etsy) and add a `net` "
-                    "block: marketplace_fees, net_profit, net_margin_pct, sources — from the fee "
-                    "history SellerClaw copies daily, which covers completed days: ask for a finished "
-                    "week, month or range, since a window running up to today usually comes back "
-                    "without it. Also absent when any selected store's fees cannot be read (e.g. "
-                    "Amazon). Fees are dated when the platform charged them and revenue when the "
-                    "order was placed, so over a short window net_profit is close rather than exact."
+                    "Add a `net` block: what the marketplaces charged and what was left. For when "
+                    "`profit` answers `available: false`. Ask for a finished week, month or range: a "
+                    "window running up to today usually comes back without it. VAT (`vat`) and Google "
+                    "and Meta ads (`outside_ads`) are already out of what is left. `fees_complete: "
+                    "false` means only a part of the fees is known, and then there is no net_profit."
                 ),
             ),
             flag(
@@ -153,6 +159,69 @@ SPECS = (
             ),
         ),
         # A fee read goes out to each platform's finance API and pages through transactions.
+        timeout=LONG_TIMEOUT_SECONDS,
+    ),
+    Cmd(
+        "profit",
+        "GET",
+        "/agent/analytics/stores/{store_id}/profit",
+        summary=(
+            "What is left of the sales after everything: marketplace fees, ads, shipping, returns, VAT "
+            "and the cost of goods — in total, by line, by store and by product. Use it for every "
+            "question about net profit, margin, 'where does my money go', 'which products lose money' "
+            "and 'what price stops the loss'. Call the result by its `title`: only `net_profit` is a "
+            "profit, and `before` says what it is still without. Say every sentence of `missing`. Spent "
+            "money is negative; `share_pct` is of what buyers paid; `change` is against `compared_with`. "
+            "`losing`, `earning`, `thin_margin` and `without_cost` hold up to --top products each, with "
+            "the full count beside them; in a losing store `price.break_even` is the price at which the "
+            "loss stops. `period` is the days it covers: it ends with the last day read in full, usually "
+            "yesterday. Google and Meta ads are in it already: subtract no ad spend again. `available: "
+            "false` means some active store (`not_covered`) is on a marketplace whose fees are not read "
+            "in full: say so and use `metrics --with-fees` then. Pass `all` instead of a store id to "
+            "cover every active store, or repeat --store to pick several."
+        ),
+        flags=(
+            *WINDOW_FLAGS,
+            *STORE_FLAGS,
+            PROFIT_CURRENCY,
+            flag(
+                "top",
+                type=int,
+                param="top",
+                minimum=1,
+                maximum=50,
+                default=10,
+                help="How many products to return in each list.",
+            ),
+        ),
+        # `this_year` of a big store reads a year of orders.
+        timeout=LONG_TIMEOUT_SECONDS,
+    ),
+    Cmd(
+        "profit-months",
+        "GET",
+        "/agent/analytics/stores/{store_id}/profit/months",
+        summary=(
+            "Net profit month by month, the oldest first; the running month comes last and says through "
+            "which day it goes. Only months whose net profit is known for every store are listed: "
+            "`unknown_months` names the others — say they are not known, never zero. `before` says what "
+            "the profit is still without; say every sentence of `missing`. For one month in detail use "
+            "`profit`. Pass `all` instead of a store id to cover every active store, or repeat --store "
+            "to pick several."
+        ),
+        flags=(
+            *STORE_FLAGS,
+            PROFIT_CURRENCY,
+            flag(
+                "months",
+                type=int,
+                param="months",
+                minimum=1,
+                maximum=12,
+                default=12,
+                help="How many months, the current one included.",
+            ),
+        ),
         timeout=LONG_TIMEOUT_SECONDS,
     ),
     Cmd(
@@ -326,7 +395,7 @@ SPECS = (
 
 app = build_group(
     NAME,
-    "Store sales analytics (read-only): sales, trends, stock, geography, tied-up capital.",
+    "Store analytics (read-only): sales, net profit, trends, stock, geography, tied-up capital.",
     SPECS,
 )
 

@@ -18,8 +18,8 @@ SPECS = (
             "'truncated' if the window was too large to read fully. If 'available' is false the "
             "store has no Shopify Payments data — say so, don't invent numbers. 'gross_sales' is "
             "card-processed only (not total store revenue — use 'analytics metrics' for that); "
-            "for TRUE net profit subtract cost of goods from 'analytics metrics' (cogs). For "
-            "month-over-month, call it twice (current vs prior equal window) and diff."
+            "for net profit use `analytics profit`. For month-over-month, call it twice (current vs "
+            "prior equal window) and diff."
         ),
         flags=(
             flag("days", type=int, param="days", minimum=1, maximum=365, default=30, help="Trailing window in days."),

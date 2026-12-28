@@ -125,6 +125,83 @@ def test_analytics_metrics_forwards_fresh_flag(
     assert route.calls.last.request.url.params["fresh"] == "true"
 
 
+@respx.mock
+def test_analytics_profit_forwards_the_window_the_stores_and_the_currency(
+    env_pointing_at_fake_api: None,  # noqa: ARG001
+    fake_api_url: str,
+) -> None:
+    other = "22222222-2222-4222-8222-222222222222"
+    route = respx.get(f"{fake_api_url}/agent/analytics/stores/{STORE_ID}/profit").mock(
+        return_value=httpx.Response(200, json={"available": True, "units": 3})
+    )
+    result = runner.invoke(
+        app,
+        ["analytics", "profit", STORE_ID, "--store", other, "--month", "0", "--currency", "EUR", "--top", "5"],
+    )
+    assert result.exit_code == 0, result.stderr
+    assert dict(route.calls.last.request.url.params) == {
+        "store": other,
+        "month": "0",
+        "currency": "EUR",
+        "top": "5",
+    }
+    assert json.loads(result.stdout)["data"] == {"available": True, "units": 3}
+
+
+@respx.mock
+def test_analytics_profit_of_every_store_asks_for_an_explicit_range(
+    env_pointing_at_fake_api: None,  # noqa: ARG001
+    fake_api_url: str,
+) -> None:
+    route = respx.get(f"{fake_api_url}/agent/analytics/stores/all/profit").mock(
+        return_value=httpx.Response(200, json={"available": False})
+    )
+    result = runner.invoke(
+        app, ["analytics", "profit", "all", "--from", "2026-03-01", "--to", "2026-03-31"]
+    )
+    assert result.exit_code == 0, result.stderr
+    assert dict(route.calls.last.request.url.params) == {"from": "2026-03-01", "to": "2026-03-31"}
+
+
+@respx.mock
+def test_analytics_profit_months_forwards_how_many(
+    env_pointing_at_fake_api: None,  # noqa: ARG001
+    fake_api_url: str,
+) -> None:
+    route = respx.get(f"{fake_api_url}/agent/analytics/stores/all/profit/months").mock(
+        return_value=httpx.Response(200, json={"available": True, "months": []})
+    )
+    result = runner.invoke(app, ["analytics", "profit-months", "all", "--months", "6"])
+    assert result.exit_code == 0, result.stderr
+    assert dict(route.calls.last.request.url.params) == {"months": "6"}
+
+
+@respx.mock
+@pytest.mark.parametrize(
+    "cli_args",
+    [
+        ("profit", "--top", "51"),
+        ("profit", "--period", "bogus"),
+        ("profit-months", "--months", "13"),
+        # The months are counted from now: they take no period.
+        ("profit-months", "--period", "last_30d"),
+    ],
+)
+def test_analytics_profit_rejects_a_wrong_question_locally(
+    cli_args: tuple[str, ...],
+    env_pointing_at_fake_api: None,  # noqa: ARG001
+    fake_api_url: str,
+) -> None:
+    command, *flags = cli_args
+    path = "profit/months" if command == "profit-months" else "profit"
+    route = respx.get(f"{fake_api_url}/agent/analytics/stores/{STORE_ID}/{path}").mock(
+        return_value=httpx.Response(200, json={})
+    )
+    result = runner.invoke(app, ["analytics", command, STORE_ID, *flags])
+    assert result.exit_code != 0
+    assert route.call_count == 0
+
+
 _INVENTORY_JSON = {
     "store_id": STORE_ID,
     "period": "last_30d",

@@ -12,9 +12,8 @@ SPECS = (
         "GET",
         "/agent/ebay/stores/{store_id}/finances/summary",
         summary=(
-            "eBay money in/out and total fees over a trailing window (Finances API). eBay is "
-            "authoritative on fees, so combine 'total_fees' with the store's revenue and cost "
-            "of goods to compute true net profit for the period."
+            "eBay money in/out and total fees over a trailing window (Finances API). For net profit "
+            "use `analytics profit`."
         ),
         flags=(
             flag("days", type=int, param="days", minimum=1, maximum=365, default=30, help="Trailing window in days."),
@@ -49,9 +48,8 @@ SPECS = (
             "international, regulatory), shipping labels, store subscription and returns = "
             "'net_proceeds' (BEFORE cost of goods). Returns 'fees' broken down by category, "
             "returns amount/count/'return_rate', and 'truncated' if the window was too large to "
-            "read fully. For TRUE net profit, subtract cost of goods from 'analytics metrics' "
-            "(cogs); this command never crosses into analytics. For month-over-month, call it "
-            "twice (current vs prior equal window) and diff."
+            "read fully. By the day eBay booked the money; for net profit use `analytics profit`. "
+            "For month-over-month, call it twice (current vs prior equal window) and diff."
         ),
         flags=(
             flag("days", type=int, param="days", minimum=1, maximum=365, default=30, help="Trailing window in days."),

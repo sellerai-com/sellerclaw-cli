@@ -288,7 +288,7 @@ def test_describe_analytics_report() -> None:
 
 @pytest.mark.parametrize(
     "command",
-    ["metrics", "timeseries", "inventory", "geography"],
+    ["metrics", "profit", "timeseries", "inventory", "geography"],
 )
 def test_analytics_reads_share_one_window_contract(command: str) -> None:
     """Every windowed read in the group offers the same four ways to name a period.
@@ -303,7 +303,7 @@ def test_analytics_reads_share_one_window_contract(command: str) -> None:
 
 @pytest.mark.parametrize(
     "command",
-    ["metrics", "timeseries", "inventory", "geography", "capital"],
+    ["metrics", "profit", "profit-months", "timeseries", "inventory", "geography", "capital"],
 )
 def test_analytics_reads_accept_several_stores(command: str) -> None:
     """Every read can be aggregated over more than one store."""
